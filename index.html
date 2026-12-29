@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epicycle Gyroscope</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <canvas id="gyro-canvas" aria-label="Epicycle Gyroscope Simulation"></canvas>
+
+    <!-- Minimal top-left title & telemetry -->
+    <header class="hud-header">
+      <h1>Epicycle Gyroscope</h1>
+      <div class="telemetry">
+        <span id="fps-display">60 FPS</span>
+        <span class="sep">·</span>
+        <span id="time-display">0.0s</span>
+      </div>
+    </header>
+
+    <!-- Toggle button for controls -->
+    <button
+      id="panel-toggle"
+      class="panel-toggle"
+      type="button"
+      aria-expanded="true"
+      aria-controls="control-panel"
+      title="Toggle Controls"
+    >
+      Controls
+    </button>
+
+    <!-- Floating control panel -->
+    <aside id="control-panel" class="control-panel">
+      <div class="panel-section">
+        <div class="btn-row">
+          <button id="play-pause-btn" class="btn btn-primary" type="button">Pause</button>
+          <button id="clear-btn" class="btn" type="button">Clear Trail</button>
+          <button id="reset-btn" class="btn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <label class="field-label" for="preset-select">Preset</label>
+        <select id="preset-select" class="select-input"></select>
+      </div>
+
+      <div class="panel-section">
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="speed-slider">Speed</label>
+            <span id="speed-value">1.0×</span>
+          </div>
+          <input id="speed-slider" type="range" min="0.1" max="4" step="0.1" value="1" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="tilt-slider">Gyro Tilt</label>
+            <span id="tilt-value">32°</span>
+          </div>
+          <input id="tilt-slider" type="range" min="0" max="75" step="1" value="32" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="precession-slider">Precession</label>
+            <span id="precession-value">0.18</span>
+          </div>
+          <input id="precession-slider" type="range" min="-1" max="1" step="0.02" value="0.18" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="trail-slider">Trail Length</label>
+            <span id="trail-value">900</span>
+          </div>
+          <input id="trail-slider" type="range" min="100" max="2400" step="50" value="900" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="toggle-grid">
+          <label class="check-label">
+            <input id="toggle-gimbals" type="checkbox" checked />
+            <span>Gimbals</span>
+          </label>
+          <label class="check-label">
+            <input id="toggle-orbits" type="checkbox" checked />
+            <span>Orbits</span>
+          </label>
+          <label class="check-label">
+            <input id="toggle-grid" type="checkbox" checked />
+            <span>Astrolabe</span>
+          </label>
+          <label class="check-label">
+            <input id="toggle-glow" type="checkbox" checked />
+            <span>Glow</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-head">
+          <span class="field-label">Epicycle Rings</span>
+          <button id="add-ring-btn" class="btn btn-small" type="button">+ Add</button>
+        </div>
+        <div id="rings-list" class="rings-list"></div>
+      </div>
+
+      <footer class="panel-footer">
+        <span>Space: Play/Pause</span>
+        <span>C: Clear</span>
+        <span>R: Reset</span>
+      </footer>
+    </aside>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/gyroscope.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
