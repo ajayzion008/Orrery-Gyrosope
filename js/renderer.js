@@ -1,7 +1,8 @@
 /**
  * GyroRenderer: responsive high-DPI Canvas 2D renderer.
- * Draws the starfield backdrop, astrolabe polar grid, 3D gimbal rings,
- * epicycle arms & dashed orbits, fading luminous trail, and glowing tip.
+ * Renders a brass celestial workshop backdrop (metallic platforms, interlocking
+ * golden gears, planetary rings, warm volumetric lighting, dust motes) behind
+ * the 3D-projected epicycle gyroscope machine and glowing trail.
  */
 class GyroRenderer {
   constructor(canvas) {
@@ -21,7 +22,10 @@ class GyroRenderer {
       showGlow: true
     };
 
-    this.stars = this.createStars(110);
+    this.stars = this.createStars(90);
+    this.dust = this.createDust(38);
+    this.gears = this.createWorkshopGears();
+    this.planets = this.createAmbientPlanets();
     this.resize();
   }
 
@@ -31,12 +35,48 @@ class GyroRenderer {
       stars.push({
         x: Math.random(),
         y: Math.random(),
-        size: 0.6 + Math.random() * 1.4,
-        alpha: 0.15 + Math.random() * 0.45,
+        size: 0.5 + Math.random() * 1.3,
+        alpha: 0.12 + Math.random() * 0.4,
         phase: Math.random() * Math.PI * 2
       });
     }
     return stars;
+  }
+
+  createDust(count) {
+    const dust = [];
+    for (let i = 0; i < count; i++) {
+      dust.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.8 + Math.random() * 1.9,
+        speedY: -0.004 - Math.random() * 0.008,
+        drift: 0.3 + Math.random() * 0.7,
+        alpha: 0.14 + Math.random() * 0.34,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    return dust;
+  }
+
+  createWorkshopGears() {
+    // Positions normalized relative to (cx, cy) and baseRadius
+    return [
+      { ox: -1.18, oy: 0.78, r: 0.34, teeth: 16, speed: 0.22, dir: 1, tone: "brass" },
+      { ox: -0.82, oy: 0.98, r: 0.19, teeth: 10, speed: 0.35, dir: -1, tone: "gold" },
+      { ox: 1.18, oy: 0.76, r: 0.32, teeth: 14, speed: 0.2, dir: -1, tone: "brass" },
+      { ox: 0.86, oy: 0.96, r: 0.17, teeth: 9, speed: 0.31, dir: 1, tone: "copper" },
+      { ox: -1.26, oy: -0.68, r: 0.26, teeth: 12, speed: 0.16, dir: -1, tone: "copper" },
+      { ox: 1.26, oy: -0.66, r: 0.28, teeth: 14, speed: 0.15, dir: 1, tone: "gold" }
+    ];
+  }
+
+  createAmbientPlanets() {
+    return [
+      { radius: 1.12, tilt: 0.36, speed: 0.18, phase: 0.4, size: 5.5, color: "#e6b46c", ringed: true },
+      { radius: 1.26, tilt: -0.28, speed: -0.11, phase: 2.3, size: 4.2, color: "#67d8cb", ringed: false },
+      { radius: 1.4, tilt: 0.22, speed: 0.08, phase: 4.1, size: 6.2, color: "#c9956b", ringed: true }
+    ];
   }
 
   resize() {
@@ -49,15 +89,11 @@ class GyroRenderer {
     this.canvas.height = Math.round(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Keep the gyroscope well-centered and responsive on desktop & mobile
     this.cx = this.width * 0.5;
     this.cy = this.height * 0.5;
-    this.baseRadius = Math.min(this.width, this.height) * 0.42;
+    this.baseRadius = Math.min(this.width, this.height) * 0.4;
   }
 
-  /**
-   * Simple perspective projection from normalized 3D coordinates to canvas 2D.
-   */
   project(x, y, z) {
     const fov = 3.2;
     const scale = fov / (fov + z * 0.75);
@@ -72,7 +108,11 @@ class GyroRenderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
+    this.drawWorkshopLighting(ctx);
     this.drawStars(ctx, elapsedSec);
+    this.drawWorkshopGears(ctx, elapsedSec);
+    this.drawMetallicPlatform(ctx);
+    this.drawPlanetaryRings(ctx, elapsedSec);
 
     if (this.options.showGrid) {
       this.drawAstrolabeGrid(ctx);
@@ -85,21 +125,247 @@ class GyroRenderer {
     this.drawTrail(ctx, sim);
     this.drawEpicycles(ctx, sim);
     this.drawCenterPivot(ctx);
+    this.drawDustMotes(ctx, elapsedSec);
+  }
+
+  drawWorkshopLighting(ctx) {
+    ctx.save();
+
+    // Warm overhead chandelier / skylight cone
+    const cone = ctx.createRadialGradient(
+      this.cx,
+      this.height * 0.08,
+      this.baseRadius * 0.05,
+      this.cx,
+      this.height * 0.46,
+      Math.max(this.width, this.height) * 0.72
+    );
+    cone.addColorStop(0, "rgba(255, 214, 140, 0.20)");
+    cone.addColorStop(0.35, "rgba(218, 154, 78, 0.09)");
+    cone.addColorStop(0.75, "rgba(28, 22, 20, 0.02)");
+    cone.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = cone;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle cool cyan rim light from the right for metallic contrast
+    const rim = ctx.createRadialGradient(
+      this.width * 0.85,
+      this.height * 0.55,
+      10,
+      this.width * 0.85,
+      this.height * 0.55,
+      this.baseRadius * 1.9
+    );
+    rim.addColorStop(0, "rgba(94, 234, 212, 0.07)");
+    rim.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Soft brass floor bounce under the central pedestal
+    const floorGlow = ctx.createRadialGradient(
+      this.cx,
+      this.cy + this.baseRadius * 0.92,
+      this.baseRadius * 0.05,
+      this.cx,
+      this.cy + this.baseRadius * 0.92,
+      this.baseRadius * 1.15
+    );
+    floorGlow.addColorStop(0, "rgba(245, 185, 113, 0.22)");
+    floorGlow.addColorStop(0.6, "rgba(180, 120, 56, 0.06)");
+    floorGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = floorGlow;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    ctx.restore();
   }
 
   drawStars(ctx, elapsedSec) {
     for (const s of this.stars) {
-      const twinkle = 0.75 + 0.25 * Math.sin(elapsedSec * 1.4 + s.phase);
-      ctx.fillStyle = `rgba(210, 228, 255, ${(s.alpha * twinkle).toFixed(3)})`;
+      const twinkle = 0.72 + 0.28 * Math.sin(elapsedSec * 1.3 + s.phase);
+      ctx.fillStyle = `rgba(245, 232, 204, ${(s.alpha * twinkle).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(s.x * this.width, s.y * this.height, s.size, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
+  drawMetallicPlatform(ctx) {
+    ctx.save();
+    const py = this.cy + this.baseRadius * 0.92;
+
+    // Stacked circular bronze/brass deck ellipses
+    const layers = [
+      { rx: 1.38, ry: 0.26, yOff: 16, c1: "#3a291a", c2: "#19130f", stroke: "rgba(215, 168, 96, 0.25)" },
+      { rx: 1.12, ry: 0.21, yOff: 6, c1: "#5b4125", c2: "#241a12", stroke: "rgba(245, 198, 122, 0.35)" },
+      { rx: 0.84, ry: 0.15, yOff: -4, c1: "#7d5930", c2: "#2f2216", stroke: "rgba(255, 218, 148, 0.45)" }
+    ];
+
+    for (const l of layers) {
+      const rx = this.baseRadius * l.rx;
+      const ry = this.baseRadius * l.ry;
+      const grad = ctx.createLinearGradient(this.cx - rx, py + l.yOff, this.cx + rx, py + l.yOff);
+      grad.addColorStop(0, l.c2);
+      grad.addColorStop(0.5, l.c1);
+      grad.addColorStop(1, l.c2);
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = l.stroke;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(this.cx, py + l.yOff, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Brass pedestal column connecting platform to the gyroscope center
+    const colW = this.baseRadius * 0.085;
+    const colGrad = ctx.createLinearGradient(this.cx - colW, 0, this.cx + colW, 0);
+    colGrad.addColorStop(0, "rgba(74, 52, 29, 0.55)");
+    colGrad.addColorStop(0.45, "rgba(219, 168, 94, 0.65)");
+    colGrad.addColorStop(1, "rgba(56, 38, 20, 0.55)");
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(this.cx - colW * 0.5, this.cy + this.baseRadius * 0.65, colW, this.baseRadius * 0.28);
+
+    // Engraved degree ticks along front platform rim
+    ctx.strokeStyle = "rgba(255, 216, 142, 0.35)";
+    ctx.lineWidth = 1;
+    const rimRx = this.baseRadius * 1.12;
+    const rimRy = this.baseRadius * 0.21;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const x1 = this.cx + Math.cos(a) * rimRx * 0.94;
+      const y1 = py + 6 + Math.sin(a) * rimRy * 0.94;
+      const x2 = this.cx + Math.cos(a) * rimRx;
+      const y2 = py + 6 + Math.sin(a) * rimRy;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  drawWorkshopGears(ctx, elapsedSec) {
+    for (const g of this.gears) {
+      const gx = this.cx + g.ox * this.baseRadius;
+      const gy = this.cy + g.oy * this.baseRadius;
+      const r = g.r * this.baseRadius;
+      const angle = elapsedSec * g.speed * g.dir;
+      this.drawGear(ctx, gx, gy, r, g.teeth, angle, g.tone);
+    }
+  }
+
+  drawGear(ctx, x, y, radius, teeth, angle, tone) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const outer = radius * 1.1;
+    const inner = radius * 0.92;
+    const step = (Math.PI * 2) / teeth;
+
+    const grad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, radius * 0.1, 0, 0, outer);
+    if (tone === "gold") {
+      grad.addColorStop(0, "rgba(255, 226, 150, 0.36)");
+      grad.addColorStop(0.65, "rgba(186, 132, 58, 0.26)");
+      grad.addColorStop(1, "rgba(92, 60, 24, 0.2)");
+    } else if (tone === "copper") {
+      grad.addColorStop(0, "rgba(232, 162, 114, 0.30)");
+      grad.addColorStop(0.65, "rgba(148, 86, 48, 0.22)");
+      grad.addColorStop(1, "rgba(68, 38, 22, 0.18)");
+    } else {
+      grad.addColorStop(0, "rgba(238, 198, 124, 0.32)");
+      grad.addColorStop(0.65, "rgba(160, 114, 52, 0.22)");
+      grad.addColorStop(1, "rgba(74, 50, 22, 0.18)");
+    }
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = "rgba(245, 200, 124, 0.32)";
+    ctx.lineWidth = 1.2;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.48;
+      const a3 = a0 + step * 0.72;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      else ctx.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      ctx.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+      ctx.lineTo(Math.cos(a2) * outer, Math.sin(a2) * outer);
+      ctx.lineTo(Math.cos(a3) * inner, Math.sin(a3) * inner);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner cutout ring & spokes
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.62, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(245, 200, 124, 0.24)";
+    ctx.stroke();
+
+    const spokes = 4;
+    ctx.lineWidth = Math.max(2, radius * 0.08);
+    for (let i = 0; i < spokes; i++) {
+      const sa = (i / spokes) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa) * radius * 0.22, Math.sin(sa) * radius * 0.22);
+      ctx.lineTo(Math.cos(sa) * radius * 0.62, Math.sin(sa) * radius * 0.62);
+      ctx.stroke();
+    }
+
+    // Center hub
+    ctx.fillStyle = "rgba(245, 198, 120, 0.35)";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawPlanetaryRings(ctx, elapsedSec) {
+    ctx.save();
+    for (const p of this.planets) {
+      const rx = this.baseRadius * p.radius;
+      const ry = rx * Math.abs(Math.sin(p.tilt));
+      ctx.strokeStyle = "rgba(245, 200, 128, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(this.cx, this.cy, rx, ry, p.tilt * 0.45, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Orbiting miniature planet
+      const a = p.phase + elapsedSec * p.speed;
+      const rot = p.tilt * 0.45;
+      const lx = Math.cos(a) * rx;
+      const ly = Math.sin(a) * ry;
+      const px = this.cx + lx * Math.cos(rot) - ly * Math.sin(rot);
+      const py = this.cy + lx * Math.sin(rot) + ly * Math.cos(rot);
+
+      if (p.ringed) {
+        ctx.strokeStyle = "rgba(245, 205, 138, 0.48)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(px, py, p.size * 2.1, p.size * 0.65, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
   drawAstrolabeGrid(ctx) {
     ctx.save();
-    ctx.strokeStyle = "rgba(148, 180, 235, 0.08)";
+    ctx.strokeStyle = "rgba(245, 198, 124, 0.12)";
     ctx.lineWidth = 1;
 
     const rings = [0.35, 0.65, 0.95, 1.08];
@@ -109,10 +375,10 @@ class GyroRenderer {
       ctx.stroke();
     }
 
-    // Subtle crosshair ticks
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const inner = this.baseRadius * 0.92;
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const isMajor = i % 6 === 0;
+      const inner = this.baseRadius * (isMajor ? 0.88 : 0.94);
       const outer = this.baseRadius * 1.08;
       ctx.beginPath();
       ctx.moveTo(this.cx + Math.cos(angle) * inner, this.cy + Math.sin(angle) * inner);
@@ -128,12 +394,13 @@ class GyroRenderer {
     const prec = sim.precessionAngle;
 
     ctx.save();
-    // Outer fixed meridian ring
-    this.drawTiltedRing(ctx, 1.02, 0.15, prec * 0.25, "rgba(245, 185, 113, 0.28)", 1.5);
+    // Outer machined brass meridian ring
+    this.drawTiltedRing(ctx, 1.02, 0.15, prec * 0.25, "rgba(245, 192, 108, 0.45)", 3.2);
+    this.drawTiltedRing(ctx, 1.02, 0.15, prec * 0.25, "rgba(255, 232, 180, 0.55)", 1.0);
     // Middle precessing gimbal ring
-    this.drawTiltedRing(ctx, 0.94, tiltRad, prec, "rgba(94, 234, 212, 0.26)", 1.4);
-    // Inner counter-tilted ring
-    this.drawTiltedRing(ctx, 0.85, tiltRad + Math.PI * 0.35, -prec * 0.65, "rgba(167, 139, 250, 0.20)", 1.1);
+    this.drawTiltedRing(ctx, 0.94, tiltRad, prec, "rgba(94, 234, 212, 0.34)", 2.2);
+    // Inner counter-tilted brass-violet ring
+    this.drawTiltedRing(ctx, 0.85, tiltRad + Math.PI * 0.35, -prec * 0.65, "rgba(218, 174, 108, 0.30)", 1.6);
     ctx.restore();
   }
 
@@ -175,18 +442,18 @@ class GyroRenderer {
     for (let i = 1; i < len; i++) {
       const prev = trail[i - 1];
       const curr = trail[i];
-      const t = i / len; // 0 = oldest, 1 = newest
+      const t = i / len;
 
       const p1 = this.project(prev.x, prev.y, prev.z);
       const p2 = this.project(curr.x, curr.y, curr.z);
 
       ctx.strokeStyle = curr.color;
-      ctx.globalAlpha = t * t * 0.92;
-      ctx.lineWidth = 0.8 + t * 2.2;
+      ctx.globalAlpha = t * t * 0.94;
+      ctx.lineWidth = 0.8 + t * 2.4;
 
-      if (this.options.showGlow && i > len - 90) {
+      if (this.options.showGlow && i > len - 95) {
         ctx.shadowColor = curr.color;
-        ctx.shadowBlur = 10 * t;
+        ctx.shadowBlur = 11 * t;
       } else {
         ctx.shadowBlur = 0;
       }
@@ -214,7 +481,6 @@ class GyroRenderer {
       const pStart = this.project(start.x, start.y, start.z);
       const pEnd = this.project(end.x, end.y, end.z);
 
-      // Draw tilted orbital circle around start joint
       if (this.options.showOrbits) {
         ctx.save();
         ctx.setLineDash([4, 5]);
@@ -222,22 +488,21 @@ class GyroRenderer {
         ctx.restore();
       }
 
-      // Draw epicycle arm
-      ctx.strokeStyle = "rgba(235, 242, 255, 0.72)";
-      ctx.lineWidth = Math.max(1.2, 2.4 - i * 0.35);
+      // Machined brass-tinted arm
+      ctx.strokeStyle = "rgba(255, 234, 194, 0.78)";
+      ctx.lineWidth = Math.max(1.3, 2.8 - i * 0.4);
       ctx.beginPath();
       ctx.moveTo(pStart.px, pStart.py);
       ctx.lineTo(pEnd.px, pEnd.py);
       ctx.stroke();
 
-      // Draw joint node
       const isTip = i === joints.length - 2;
-      const nodeRadius = isTip ? 5.5 : 3.6;
+      const nodeRadius = isTip ? 5.8 : 4.0;
 
-      ctx.fillStyle = isTip ? "#ffffff" : end.color;
+      ctx.fillStyle = isTip ? "#fff8e8" : end.color;
       if (this.options.showGlow) {
         ctx.shadowColor = end.color;
-        ctx.shadowBlur = isTip ? 18 : 8;
+        ctx.shadowBlur = isTip ? 20 : 10;
       } else {
         ctx.shadowBlur = 0;
       }
@@ -273,22 +538,39 @@ class GyroRenderer {
       else ctx.lineTo(px, py);
     }
     ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.25;
     ctx.lineWidth = 1;
     ctx.stroke();
   }
 
   drawCenterPivot(ctx) {
     ctx.save();
-    ctx.fillStyle = "#f5b971";
+    ctx.fillStyle = "#ffe0a3";
+    ctx.shadowColor = "#f5b971";
+    ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(this.cx, this.cy, 4, 0, Math.PI * 2);
+    ctx.arc(this.cx, this.cy, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(245, 185, 113, 0.45)";
-    ctx.lineWidth = 1.5;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(245, 192, 108, 0.65)";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(this.cx, this.cy, 9, 0, Math.PI * 2);
+    ctx.arc(this.cx, this.cy, 11, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawDustMotes(ctx, elapsedSec) {
+    ctx.save();
+    for (const d of this.dust) {
+      const x = ((d.x + Math.sin(elapsedSec * 0.4 + d.phase) * 0.02 * d.drift) + 1) % 1;
+      const y = ((d.y + elapsedSec * d.speedY) % 1 + 1) % 1;
+      const pulse = 0.65 + 0.35 * Math.sin(elapsedSec * 1.6 + d.phase);
+      ctx.fillStyle = `rgba(255, 218, 148, ${(d.alpha * pulse).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x * this.width, y * this.height, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
