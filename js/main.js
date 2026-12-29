@@ -6,8 +6,25 @@
   const canvas = document.getElementById("gyro-canvas");
   const sim = new window.EpicycleGyroscope(window.GyroConfig);
   const renderer = new window.GyroRenderer(canvas);
+  const sound = new window.SoundEngine();
 
   // UI elements
+  const hudHeader = document.getElementById("hud-header");
+  const menuBackBtn = document.getElementById("menu-back-btn");
+  const menuOverlay = document.getElementById("menu-overlay");
+  const menuMainView = document.getElementById("menu-main-view");
+  const menuLevelsView = document.getElementById("menu-levels-view");
+  const menuInstructionsView = document.getElementById("menu-instructions-view");
+  const menuExitView = document.getElementById("menu-exit-view");
+  const levelsGrid = document.getElementById("levels-grid");
+
+  const menuPlayBtn = document.getElementById("menu-play-btn");
+  const menuLevelsBtn = document.getElementById("menu-levels-btn");
+  const menuInstructionsBtn = document.getElementById("menu-instructions-btn");
+  const menuSoundBtn = document.getElementById("menu-sound-btn");
+  const menuExitBtn = document.getElementById("menu-exit-btn");
+  const exitReturnBtn = document.getElementById("exit-return-btn");
+
   const fpsDisplay = document.getElementById("fps-display");
   const timeDisplay = document.getElementById("time-display");
   const panelToggle = document.getElementById("panel-toggle");
@@ -148,6 +165,101 @@
     playPauseBtn.textContent = isRunning ? "Pause" : "Play";
   }
 
+  // Menu navigation helpers
+  function showMenuSubview(target) {
+    menuMainView.classList.add("hidden");
+    menuLevelsView.classList.add("hidden");
+    menuInstructionsView.classList.add("hidden");
+    menuExitView.classList.add("hidden");
+    target.classList.remove("hidden");
+  }
+
+  function openMenu() {
+    menuOverlay.classList.remove("hidden");
+    hudHeader.classList.add("hud-hidden");
+    panelToggle.classList.add("hud-hidden");
+    controlPanel.classList.add("collapsed");
+    panelToggle.setAttribute("aria-expanded", "false");
+    showMenuSubview(menuMainView);
+  }
+
+  function startGame() {
+    sound.playStart();
+    menuOverlay.classList.add("hidden");
+    hudHeader.classList.remove("hud-hidden");
+    panelToggle.classList.remove("hud-hidden");
+    setRunning(true);
+  }
+
+  // Build level buttons from presets
+  window.GyroConfig.presets.forEach((preset, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "level-item";
+    btn.innerHTML = `<span>${idx + 1}. ${preset.name}</span><span class="level-badge">${preset.rings.length} rings</span>`;
+    btn.addEventListener("mouseenter", () => sound.playHover());
+    btn.addEventListener("click", () => {
+      presetSelect.value = preset.id;
+      sim.loadPreset(preset.id);
+      syncSlidersFromSim();
+      renderRingControls();
+      startGame();
+    });
+    levelsGrid.appendChild(btn);
+  });
+
+  // Sound cues on menu buttons
+  document.querySelectorAll(".menu-btn").forEach((btn) => {
+    btn.addEventListener("mouseenter", () => sound.playHover());
+  });
+
+  menuPlayBtn.addEventListener("click", startGame);
+
+  menuLevelsBtn.addEventListener("click", () => {
+    sound.playClick();
+    showMenuSubview(menuLevelsView);
+  });
+
+  menuInstructionsBtn.addEventListener("click", () => {
+    sound.playClick();
+    showMenuSubview(menuInstructionsView);
+  });
+
+  menuSoundBtn.addEventListener("click", () => {
+    const on = sound.toggle();
+    menuSoundBtn.textContent = `Sound: ${on ? "On" : "Off"}`;
+  });
+
+  menuExitBtn.addEventListener("click", () => {
+    sound.playClick();
+    showMenuSubview(menuExitView);
+    // Attempt to close tab if allowed by browser, otherwise show farewell subview
+    if (window.opener) {
+      window.close();
+    }
+  });
+
+  exitReturnBtn.addEventListener("click", () => {
+    sound.playClick();
+    showMenuSubview(menuMainView);
+  });
+
+  document.querySelectorAll(".menu-back-sub").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sound.playClick();
+      showMenuSubview(menuMainView);
+    });
+  });
+
+  menuBackBtn.addEventListener("click", () => {
+    sound.playClick();
+    openMenu();
+  });
+
+  // Start with the animated menu visible while the orrery spins behind it
+  controlPanel.classList.add("collapsed");
+  panelToggle.setAttribute("aria-expanded", "false");
+
   // Event listeners
   panelToggle.addEventListener("click", () => {
     const collapsed = controlPanel.classList.toggle("collapsed");
@@ -216,6 +328,12 @@
       sim.clearTrail();
     } else if (e.key === "r" || e.key === "R") {
       sim.reset();
+    } else if (e.key === "Escape") {
+      if (menuOverlay.classList.contains("hidden")) {
+        openMenu();
+      } else {
+        showMenuSubview(menuMainView);
+      }
     }
   });
 

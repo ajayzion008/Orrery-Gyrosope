@@ -10,9 +10,12 @@
   <div class="app">
     <canvas id="gyro-canvas" aria-label="Epicycle Gyroscope Simulation"></canvas>
 
-    <!-- Minimal top-left title & telemetry -->
-    <header class="hud-header">
-      <h1>Epicycle Gyroscope</h1>
+    <!-- Minimal top-left title & telemetry (shown during play) -->
+    <header id="hud-header" class="hud-header hud-hidden">
+      <div class="hud-title-row">
+        <button id="menu-back-btn" class="btn btn-small" type="button" title="Return to Menu">Menu</button>
+        <h1>Epicycle Gyroscope</h1>
+      </div>
       <div class="telemetry">
         <span id="fps-display">60 FPS</span>
         <span class="sep">·</span>
@@ -20,10 +23,10 @@
       </div>
     </header>
 
-    <!-- Toggle button for controls -->
+    <!-- Toggle button for controls (shown during play) -->
     <button
       id="panel-toggle"
-      class="panel-toggle"
+      class="panel-toggle hud-hidden"
       type="button"
       aria-expanded="true"
       aria-controls="control-panel"
@@ -31,6 +34,63 @@
     >
       Controls
     </button>
+
+    <!-- Animated Celestial Orrery Menu -->
+    <div id="menu-overlay" class="menu-overlay" role="dialog" aria-label="Main Menu">
+      <div class="menu-card">
+        <div class="orrery-emblem" aria-hidden="true">
+          <div class="emblem-ring ring-outer">
+            <span class="planet planet-gold"></span>
+          </div>
+          <div class="emblem-ring ring-mid">
+            <span class="planet planet-cyan"></span>
+          </div>
+          <div class="emblem-ring ring-inner">
+            <span class="planet planet-violet"></span>
+          </div>
+          <div class="emblem-sun"></div>
+        </div>
+
+        <h2 class="game-title">Celestial Orrery</h2>
+        <p class="game-subtitle">Epicycle Gyroscope</p>
+
+        <!-- Primary Menu Buttons -->
+        <nav id="menu-main-view" class="menu-nav" aria-label="Menu Options">
+          <button id="menu-play-btn" class="menu-btn menu-btn-primary" type="button">Play</button>
+          <button id="menu-levels-btn" class="menu-btn" type="button">Levels</button>
+          <button id="menu-instructions-btn" class="menu-btn" type="button">Instructions</button>
+          <button id="menu-sound-btn" class="menu-btn" type="button">Sound: On</button>
+          <button id="menu-exit-btn" class="menu-btn menu-btn-danger" type="button">Exit</button>
+        </nav>
+
+        <!-- Levels Sub-view -->
+        <div id="menu-levels-view" class="menu-subview hidden">
+          <h3 class="subview-title">Select Level</h3>
+          <div id="levels-grid" class="levels-grid"></div>
+          <button class="menu-btn menu-back-sub" type="button" data-back="true">Back</button>
+        </div>
+
+        <!-- Instructions Sub-view -->
+        <div id="menu-instructions-view" class="menu-subview hidden">
+          <h3 class="subview-title">Instructions</h3>
+          <ul class="instructions-list">
+            <li><strong>Play</strong> starts the live epicycle gyroscope simulation.</li>
+            <li><strong>Levels</strong> lets you launch different orbital presets.</li>
+            <li>Adjust <strong>Speed</strong>, <strong>Tilt</strong>, <strong>Precession</strong>, and <strong>Trail Length</strong> in the control panel.</li>
+            <li>Use <strong>+ Add</strong> or <strong>×</strong> to customize epicycle rings in real time.</li>
+            <li>Shortcuts: <code>Space</code> Play/Pause · <code>C</code> Clear Trail · <code>R</code> Reset · <code>Esc</code> Menu.</li>
+          </ul>
+          <button class="menu-btn menu-back-sub" type="button" data-back="true">Back</button>
+        </div>
+
+        <!-- Exit Sub-view -->
+        <div id="menu-exit-view" class="menu-subview hidden">
+          <h3 class="subview-title">Voyage Paused</h3>
+          <p class="exit-text">You may safely close this tab, or return to the Celestial Orrery anytime.</p>
+          <button id="exit-return-btn" class="menu-btn menu-btn-primary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Floating control panel -->
     <aside id="control-panel" class="control-panel">
@@ -119,6 +179,7 @@
   </div>
 
   <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/gyroscope.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/main.js"></script>
