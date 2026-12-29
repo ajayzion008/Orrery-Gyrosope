@@ -26,6 +26,16 @@ window.GyroConfig = {
 
   presets: [
     {
+      id: "beginner",
+      name: "Beginner Workshop",
+      tiltDeg: 14,
+      precession: 0.04,
+      rings: [
+        { radius: 0.42, speed: 0.35, phase: 0, color: "#f5b971" },
+        { radius: 0.20, speed: -0.9, phase: 0.4, color: "#5eead4" }
+      ]
+    },
+    {
       id: "orrery",
       name: "Classic Orrery",
       tiltDeg: 32,

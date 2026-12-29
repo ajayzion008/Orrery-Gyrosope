@@ -21,6 +21,16 @@ class WorkshopCharacter {
     this.walkCycle = 0;
     this.isMoving = false;
 
+    // Beginner-friendly puzzle route (static glowing waypoints, no hazards)
+    this.waypoints = [
+      { x: -0.58, y: 0.72, label: "1" },
+      { x: -0.68, y: -0.18, label: "2" },
+      { x: 0.68, y: -0.18, label: "3" },
+      { x: 0.58, y: 0.72, label: "4" }
+    ];
+    this.nextWaypoint = 0;
+    this.routeComplete = false;
+
     this.keys = new Set();
   }
 
@@ -32,6 +42,8 @@ class WorkshopCharacter {
     this.facing = 1;
     this.walkCycle = 0;
     this.isMoving = false;
+    this.nextWaypoint = 0;
+    this.routeComplete = false;
   }
 
   setKey(code, pressed) {
@@ -90,6 +102,17 @@ class WorkshopCharacter {
     }
 
     this.resolveCollisions(renderer);
+
+    // Check beginner puzzle waypoint activation
+    if (!this.routeComplete && this.nextWaypoint < this.waypoints.length) {
+      const wp = this.waypoints[this.nextWaypoint];
+      if (Math.hypot(this.x - wp.x, this.y - wp.y) < 0.14) {
+        this.nextWaypoint += 1;
+        if (this.nextWaypoint >= this.waypoints.length) {
+          this.routeComplete = true;
+        }
+      }
+    }
   }
 
   resolveCollisions(renderer) {

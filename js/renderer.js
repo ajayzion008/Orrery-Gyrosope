@@ -128,6 +128,7 @@ class GyroRenderer {
     this.drawCenterPivot(ctx);
 
     if (character) {
+      this.drawPuzzleRoute(ctx, character, elapsedSec);
       this.drawCharacter(ctx, character, elapsedSec);
     }
 
@@ -614,6 +615,69 @@ class GyroRenderer {
     ctx.beginPath();
     ctx.arc(this.cx, this.cy, 11, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawPuzzleRoute(ctx, character, elapsedSec) {
+    const wps = character.waypoints;
+    if (!wps || wps.length === 0) return;
+
+    ctx.save();
+    // Dotted golden path connecting the beginner route beacons
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = character.routeComplete
+      ? "rgba(94, 234, 212, 0.55)"
+      : "rgba(245, 198, 120, 0.34)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    wps.forEach((wp, i) => {
+      const x = this.cx + wp.x * this.baseRadius;
+      const y = this.cy + wp.y * this.baseRadius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw each waypoint beacon
+    wps.forEach((wp, i) => {
+      const x = this.cx + wp.x * this.baseRadius;
+      const y = this.cy + wp.y * this.baseRadius;
+      const isDone = i < character.nextWaypoint;
+      const isActive = i === character.nextWaypoint && !character.routeComplete;
+      const pulse = isActive ? 1 + 0.18 * Math.sin(elapsedSec * 4.5) : 1;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 14 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = isDone
+        ? "rgba(94, 234, 212, 0.25)"
+        : isActive
+          ? "rgba(245, 185, 113, 0.32)"
+          : "rgba(255, 255, 255, 0.08)";
+      ctx.fill();
+
+      ctx.lineWidth = isActive ? 2.4 : 1.5;
+      ctx.strokeStyle = isDone
+        ? "#5eead4"
+        : isActive
+          ? "#ffd280"
+          : "rgba(245, 198, 120, 0.35)";
+      ctx.stroke();
+
+      ctx.fillStyle = isDone ? "#5eead4" : isActive ? "#fff4d6" : "rgba(235, 224, 198, 0.7)";
+      ctx.font = "600 12px ui-monospace, SFMono-Regular, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isDone ? "✓" : wp.label, x, y + 0.5);
+    });
+
+    if (character.routeComplete) {
+      ctx.fillStyle = "#5eead4";
+      ctx.font = "600 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Route Complete! Press R to replay.", this.cx, this.cy + this.baseRadius * 0.62);
+    }
+
     ctx.restore();
   }
 
