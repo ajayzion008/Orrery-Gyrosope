@@ -570,9 +570,10 @@ class GyroRenderer {
       ctx.stroke();
       ctx.restore();
 
-      // Secondary tilted gimbal ring
+      // Secondary tilted gimbal ring synchronized with platform balancing
       ctx.save();
       ctx.translate(gx, gy);
+      ctx.rotate(sim.platformTilt * (g.ratio > 0 ? 0.65 : -0.65));
       ctx.strokeStyle = g.color;
       ctx.globalAlpha = 0.55;
       ctx.lineWidth = 1.6;
