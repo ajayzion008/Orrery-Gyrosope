@@ -90,7 +90,7 @@ class EpicycleGyroscope {
 
   applyJolt(strength = null) {
     const dir = Math.random() < 0.5 ? -1 : 1;
-    const impulse = strength !== null ? strength : dir * (1.2 + Math.random() * 1.1);
+    const impulse = strength !== null ? strength : dir * (1.75 + Math.random() * 1.45);
     this.platformVel += impulse;
     this.joltFlash = 1.0;
   }

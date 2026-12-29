@@ -125,9 +125,9 @@ class WorkshopCharacter {
       s.x = s.cx + Math.cos(t * s.speed + s.phase) * s.rx;
       s.y = s.cy + Math.sin(t * s.speed + s.phase) * s.ry;
       // Sound-sensitive detection radius grows with player noise level
-      const detectR = s.r + 0.08 + this.noiseLevel * 0.12;
+      const detectR = s.r + 0.1 + this.noiseLevel * 0.15;
       const dist = Math.hypot(this.x - s.x, this.y - s.y);
-      s.alert = dist < detectR && this.noiseLevel > 0.35;
+      s.alert = dist < detectR && this.noiseLevel > 0.25;
 
       if (this.hitCooldown <= 0 && (dist < s.r + this.radius || (s.alert && dist < detectR * 0.72))) {
         this.hitCooldown = 1.2;

@@ -496,7 +496,7 @@ class GyroRenderer {
       ctx.shadowBlur = 0;
     }
     // Outer retrograde (counter-rotating) planetary arm
-    const retroAngle = -elapsedSec * 0.42;
+    const retroAngle = -elapsedSec * 0.88;
     const retroR = this.baseRadius * 1.18;
     const rx = this.cx + Math.cos(retroAngle) * retroR;
     const ry = this.cy + Math.sin(retroAngle) * retroR * 0.42;
