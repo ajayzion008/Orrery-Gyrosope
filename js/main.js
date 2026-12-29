@@ -48,9 +48,12 @@
   const alignSpreadBtn = document.getElementById("align-spread-btn");
   const joltBtn = document.getElementById("jolt-btn");
   const autoBalanceBtn = document.getElementById("autobalance-btn");
+  const autoJoltBtn = document.getElementById("autojolt-btn");
   const stabilityLabel = document.getElementById("stability-label");
   const stabilityPct = document.getElementById("stability-pct");
   const stabilityFill = document.getElementById("stability-fill");
+  const scoreDisplay = document.getElementById("score-display");
+  const progressDisplay = document.getElementById("progress-display");
   const trailSlider = document.getElementById("trail-slider");
   const trailValue = document.getElementById("trail-value");
 
@@ -329,6 +332,13 @@
     sound.playClick();
   });
 
+  autoJoltBtn.addEventListener("click", () => {
+    sim.autoJolts = !sim.autoJolts;
+    autoJoltBtn.textContent = `Auto Jolts: ${sim.autoJolts ? "On" : "Off"}`;
+    autoJoltBtn.classList.toggle("btn-primary", sim.autoJolts);
+    sound.playClick();
+  });
+
   // Mouse / pointer drag to rotate precession & tilt the gyroscope directly
   let isDragging = false;
   let lastPointerX = 0;
@@ -473,12 +483,14 @@
     }
 
     if (menuOverlay.classList.contains("hidden")) {
-      character.update(dt, renderer);
+      character.update(dt, renderer, sim, elapsedSec);
     }
 
     renderer.render(sim, elapsedSec, character);
 
-    // Live stability bar visual feedback
+    // Live stability bar, score, and waypoint progress HUD
+    scoreDisplay.textContent = `${Math.floor(character.score)}`;
+    progressDisplay.textContent = `${character.nextWaypoint} / ${character.waypoints.length}`;
     stabilityPct.textContent = `${sim.stability}%`;
     stabilityFill.style.width = `${sim.stability}%`;
     if (sim.stability >= 78) {

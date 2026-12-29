@@ -30,13 +30,24 @@ class WorkshopCharacter {
     ];
     this.nextWaypoint = 0;
     this.routeComplete = false;
+    this.score = 0;
+    this.hitCooldown = 0;
+
+    // Starting pad location
+    this.startPos = { x: 0, y: 0.88 };
+
+    // Clockwork sentry patrols
+    this.sentries = [
+      { cx: -0.58, cy: 0.25, rx: 0.18, ry: 0.32, speed: 1.15, phase: 0, x: -0.58, y: 0.25, r: 0.048 },
+      { cx: 0.58, cy: 0.25, rx: 0.18, ry: 0.32, speed: -1.05, phase: Math.PI, x: 0.58, y: 0.25, r: 0.048 }
+    ];
 
     this.keys = new Set();
   }
 
   reset() {
-    this.x = 0;
-    this.y = 0.88;
+    this.x = this.startPos.x;
+    this.y = this.startPos.y;
     this.vx = 0;
     this.vy = 0;
     this.facing = 1;
@@ -44,6 +55,8 @@ class WorkshopCharacter {
     this.isMoving = false;
     this.nextWaypoint = 0;
     this.routeComplete = false;
+    this.score = 0;
+    this.hitCooldown = 0;
   }
 
   setKey(code, pressed) {
@@ -55,7 +68,7 @@ class WorkshopCharacter {
     this.keys.clear();
   }
 
-  update(dt, renderer) {
+  update(dt, renderer, sim, elapsedSec) {
     let inputX = 0;
     let inputY = 0;
 
@@ -103,13 +116,41 @@ class WorkshopCharacter {
 
     this.resolveCollisions(renderer);
 
+    // Update sentry patrols & check player contact
+    if (this.hitCooldown > 0) this.hitCooldown = Math.max(0, this.hitCooldown - dt);
+    const t = elapsedSec || 0;
+    for (const s of this.sentries) {
+      s.x = s.cx + Math.cos(t * s.speed + s.phase) * s.rx;
+      s.y = s.cy + Math.sin(t * s.speed + s.phase) * s.ry;
+      if (this.hitCooldown <= 0 && Math.hypot(this.x - s.x, this.y - s.y) < s.r + this.radius) {
+        this.hitCooldown = 1.2;
+        if (sim && typeof sim.applyJolt === "function") {
+          sim.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.9);
+        }
+        this.score = Math.max(0, this.score - 25);
+        // Gentle knockback
+        const dx = this.x - s.x;
+        const dy = this.y - s.y;
+        const d = Math.hypot(dx, dy) || 1;
+        this.vx = (dx / d) * 0.7;
+        this.vy = (dy / d) * 0.7;
+      }
+    }
+
+    // Stabilization objective bonus (earn points while keeping platform steady)
+    if (sim && sim.stability >= 75 && !this.routeComplete) {
+      this.score += dt * 4;
+    }
+
     // Check beginner puzzle waypoint activation
     if (!this.routeComplete && this.nextWaypoint < this.waypoints.length) {
       const wp = this.waypoints[this.nextWaypoint];
       if (Math.hypot(this.x - wp.x, this.y - wp.y) < 0.14) {
         this.nextWaypoint += 1;
+        this.score += 100;
         if (this.nextWaypoint >= this.waypoints.length) {
           this.routeComplete = true;
+          this.score += 200;
         }
       }
     }

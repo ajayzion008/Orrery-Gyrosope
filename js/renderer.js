@@ -128,7 +128,9 @@ class GyroRenderer {
     this.drawCenterPivot(ctx);
 
     if (character) {
+      this.drawStartPad(ctx, character);
       this.drawPuzzleRoute(ctx, character, elapsedSec);
+      this.drawSentries(ctx, character, elapsedSec);
       this.drawCharacter(ctx, character, elapsedSec);
     }
 
@@ -615,6 +617,66 @@ class GyroRenderer {
     ctx.beginPath();
     ctx.arc(this.cx, this.cy, 11, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawStartPad(ctx, character) {
+    const sp = character.startPos || { x: 0, y: 0.88 };
+    const x = this.cx + sp.x * this.baseRadius;
+    const y = this.cy + sp.y * this.baseRadius;
+    ctx.save();
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.55)";
+    ctx.fillStyle = "rgba(94, 234, 212, 0.10)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 10, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(94, 234, 212, 0.78)";
+    ctx.font = "600 9px ui-monospace, SFMono-Regular, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("START", x, y + 26);
+    ctx.restore();
+  }
+
+  drawSentries(ctx, character, elapsedSec) {
+    if (!character.sentries) return;
+    ctx.save();
+    for (const s of character.sentries) {
+      // Faint patrol track
+      const tcx = this.cx + s.cx * this.baseRadius;
+      const tcy = this.cy + s.cy * this.baseRadius;
+      ctx.setLineDash([3, 5]);
+      ctx.strokeStyle = "rgba(251, 113, 133, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(tcx, tcy, s.rx * this.baseRadius, s.ry * this.baseRadius, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sentry drone orb
+      const sx = this.cx + s.x * this.baseRadius;
+      const sy = this.cy + s.y * this.baseRadius;
+      const r = Math.max(8, s.r * this.baseRadius * 0.75);
+      const pulse = 1 + 0.12 * Math.sin(elapsedSec * 6 + s.phase);
+
+      ctx.fillStyle = "#3a1e28";
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#fb7185";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe4e6";
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
     ctx.restore();
   }
 
