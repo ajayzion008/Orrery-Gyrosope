@@ -90,15 +90,39 @@
 
         <!-- Instructions Sub-view -->
         <div id="menu-instructions-view" class="menu-subview hidden">
-          <h3 class="subview-title">Instructions</h3>
-          <ul class="instructions-list">
-            <li><strong>Play</strong> starts the live epicycle gyroscope simulation.</li>
-            <li><strong>Levels</strong> lets you launch different orbital presets.</li>
-            <li>Adjust <strong>Speed</strong>, <strong>Tilt</strong>, <strong>Precession</strong>, and <strong>Trail Length</strong> in the control panel.</li>
-            <li>Use <strong>+ Add</strong> or <strong>×</strong> to customize epicycle rings in real time.</li>
-            <li>Move your explorer with <strong>WASD</strong> or <strong>Arrow Keys</strong>.</li>
-            <li>Shortcuts: <code>Space</code> Play/Pause · <code>C</code> Clear Trail · <code>R</code> Reset · <code>Esc</code> Menu.</li>
-          </ul>
+          <h3 class="subview-title">Animated Tutorial</h3>
+          <div class="tut-steps">
+            <div class="tut-card">
+              <div class="tut-demo tut-demo-move">
+                <span class="tut-dot-player"></span>
+                <span class="tut-keys">WASD</span>
+              </div>
+              <div class="tut-caption"><strong>1. Move</strong> your explorer with <code>WASD</code> or <code>Arrows</code> (or click <strong>Auto Control</strong>).</div>
+            </div>
+            <div class="tut-card">
+              <div class="tut-demo tut-demo-beacons">
+                <span class="tut-wp">1</span>
+                <span class="tut-line"></span>
+                <span class="tut-wp tut-wp-active">2</span>
+                <span class="tut-line"></span>
+                <span class="tut-wp">3</span>
+              </div>
+              <div class="tut-caption"><strong>2. Light Beacons</strong> in order (<code>1 → 4</code>) before the timer runs out.</div>
+            </div>
+            <div class="tut-card">
+              <div class="tut-demo tut-demo-sentry">
+                <span class="tut-sentry-ring"></span>
+                <span class="tut-sentry-core"></span>
+              </div>
+              <div class="tut-caption"><strong>3. Avoid Sentries</strong> — moving fast grows their sound ring!</div>
+            </div>
+            <div class="tut-card">
+              <div class="tut-demo tut-demo-balance">
+                <div class="tut-bar"><div class="tut-bar-fill"></div></div>
+              </div>
+              <div class="tut-caption"><strong>4. Stay Stable</strong> to win, lock the platform, and unlock the next level!</div>
+            </div>
+          </div>
           <button class="menu-btn menu-back-sub" type="button" data-back="true">Back</button>
         </div>
 

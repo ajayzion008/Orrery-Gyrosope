@@ -762,3 +762,143 @@ input[type="range"]::-moz-range-thumb {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Animated Tutorial Cards */
+.tut-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.tut-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(168, 198, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.tut-demo {
+  position: relative;
+  height: 44px;
+  border-radius: 7px;
+  background: rgba(5, 9, 18, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.tut-caption {
+  font-size: 0.7rem;
+  line-height: 1.32;
+  color: var(--text-muted);
+}
+
+.tut-caption strong {
+  color: var(--text-main);
+}
+
+.tut-caption code {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+}
+
+.tut-keys {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tut-dot-player {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5b971;
+  box-shadow: 0 0 8px #f5b971;
+  animation: tutGlide 2.4s ease-in-out infinite;
+}
+
+@keyframes tutGlide {
+  0%, 100% { transform: translate(-28px, -10px); }
+  50% { transform: translate(28px, 10px); }
+}
+
+.tut-wp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 198, 120, 0.5);
+  font-size: 0.66rem;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-main);
+}
+
+.tut-wp-active {
+  border-color: #5eead4;
+  background: rgba(94, 234, 212, 0.22);
+  animation: tutPulse 1.3s ease-in-out infinite;
+}
+
+.tut-line {
+  width: 12px;
+  height: 1px;
+  border-top: 1px dashed rgba(245, 198, 120, 0.5);
+}
+
+@keyframes tutPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+.tut-sentry-core {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fb7185;
+  box-shadow: 0 0 8px #fb7185;
+}
+
+.tut-sentry-ring {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(251, 113, 133, 0.7);
+  animation: tutRing 1.8s ease-out infinite;
+}
+
+@keyframes tutRing {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.tut-bar {
+  width: 78%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.tut-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #5eead4;
+  animation: tutBar 2.6s ease-in-out infinite;
+}
+
+@keyframes tutBar {
+  0%, 100% { width: 92%; background: #5eead4; }
+  50% { width: 52%; background: #fbbf24; }
+}
