@@ -28,6 +28,10 @@ class EpicycleGyroscope {
     this.joltFlash = 0;          // 0..1 visual flash decay
     this.stability = 100;        // 0..100%
 
+    // Coupled planetary arm -> gear & gyroscope network state
+    this.couplingEnabled = true;
+    this.gearPhase = 0;          // driven by weighted sum of planetary arm rotations
+
     this.loadPreset(config.presets[0].id);
   }
 
@@ -147,6 +151,19 @@ class EpicycleGyroscope {
 
     for (const ring of this.rings) {
       ring.angle += ring.speed * scaledDt;
+    }
+
+    // Coupled planetary network: rotating arms drive gear phase & subtle precession torque
+    if (this.couplingEnabled && this.rings.length > 0) {
+      let weightedOmega = 0;
+      for (let i = 0; i < this.rings.length; i++) {
+        weightedOmega += this.rings[i].speed * (0.45 / (i + 1));
+      }
+      this.gearPhase += weightedOmega * scaledDt;
+      // Inner arm torque subtly couples into gyroscope precession
+      if (this.rings.length >= 2) {
+        this.precessionAngle += (this.rings[0].speed * 0.04 - this.rings[1].speed * 0.02) * scaledDt;
+      }
     }
 
     this.computeJoints();

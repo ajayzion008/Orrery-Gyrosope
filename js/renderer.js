@@ -110,7 +110,8 @@ class GyroRenderer {
 
     this.drawWorkshopLighting(ctx);
     this.drawStars(ctx, elapsedSec);
-    this.drawWorkshopGears(ctx, elapsedSec);
+    this.drawCouplingLinks(ctx, sim);
+    this.drawWorkshopGears(ctx, elapsedSec, sim);
     this.drawMetallicPlatform(ctx, sim);
     this.drawPlanetaryRings(ctx, elapsedSec);
 
@@ -275,12 +276,39 @@ class GyroRenderer {
     ctx.restore();
   }
 
-  drawWorkshopGears(ctx, elapsedSec) {
-    for (const g of this.gears) {
+  drawCouplingLinks(ctx, sim) {
+    if (!sim || !sim.couplingEnabled || !sim.joints || sim.joints.length < 2) return;
+    ctx.save();
+    ctx.setLineDash([3, 6]);
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < this.gears.length; i++) {
+      const g = this.gears[i];
+      const gx = this.cx + g.ox * this.baseRadius;
+      const gy = this.cy + g.oy * this.baseRadius;
+      const joint = sim.joints[1 + (i % (sim.joints.length - 1))];
+      const p = this.project(joint.x, joint.y, joint.z);
+
+      ctx.strokeStyle = joint.color;
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      ctx.moveTo(p.px, p.py);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  drawWorkshopGears(ctx, elapsedSec, sim) {
+    const coupledPhase = sim && sim.couplingEnabled ? sim.gearPhase : elapsedSec;
+    for (let i = 0; i < this.gears.length; i++) {
+      const g = this.gears[i];
       const gx = this.cx + g.ox * this.baseRadius;
       const gy = this.cy + g.oy * this.baseRadius;
       const r = g.r * this.baseRadius;
-      const angle = elapsedSec * g.speed * g.dir;
+      // Each gear meshes with the planetary arm network at its own gear ratio
+      const angle = (coupledPhase * (1.2 + (i % 3) * 0.45) + elapsedSec * g.speed * 0.25) * g.dir;
       this.drawGear(ctx, gx, gy, r, g.teeth, angle, g.tone);
     }
   }
