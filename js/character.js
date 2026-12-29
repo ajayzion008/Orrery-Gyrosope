@@ -20,6 +20,7 @@ class WorkshopCharacter {
     this.facing = 1; // 1 = right, -1 = left
     this.walkCycle = 0;
     this.isMoving = false;
+    this.noiseLevel = 0; // 0..1 sound emitted by movement speed
 
     // Beginner-friendly puzzle route (static glowing waypoints, no hazards)
     this.waypoints = [
@@ -107,6 +108,7 @@ class WorkshopCharacter {
     this.y += this.vy * dt;
 
     this.isMoving = speed > 0.04;
+    this.noiseLevel = Math.min(1, speed / this.maxSpeed);
     if (this.isMoving) {
       this.walkCycle += speed * dt * 15;
     } else {
@@ -122,7 +124,12 @@ class WorkshopCharacter {
     for (const s of this.sentries) {
       s.x = s.cx + Math.cos(t * s.speed + s.phase) * s.rx;
       s.y = s.cy + Math.sin(t * s.speed + s.phase) * s.ry;
-      if (this.hitCooldown <= 0 && Math.hypot(this.x - s.x, this.y - s.y) < s.r + this.radius) {
+      // Sound-sensitive detection radius grows with player noise level
+      const detectR = s.r + 0.08 + this.noiseLevel * 0.12;
+      const dist = Math.hypot(this.x - s.x, this.y - s.y);
+      s.alert = dist < detectR && this.noiseLevel > 0.35;
+
+      if (this.hitCooldown <= 0 && (dist < s.r + this.radius || (s.alert && dist < detectR * 0.72))) {
         this.hitCooldown = 1.2;
         if (sim && typeof sim.applyJolt === "function") {
           sim.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.9);

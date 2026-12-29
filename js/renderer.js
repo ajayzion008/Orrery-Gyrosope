@@ -491,6 +491,25 @@ class GyroRenderer {
       ctx.fill();
       ctx.shadowBlur = 0;
     }
+    // Outer retrograde (counter-rotating) planetary arm
+    const retroAngle = -elapsedSec * 0.42;
+    const retroR = this.baseRadius * 1.18;
+    const rx = this.cx + Math.cos(retroAngle) * retroR;
+    const ry = this.cy + Math.sin(retroAngle) * retroR * 0.42;
+    ctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.cx, this.cy);
+    ctx.lineTo(rx, ry);
+    ctx.stroke();
+    ctx.fillStyle = "#fb7185";
+    ctx.shadowColor = "#fb7185";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
     ctx.restore();
   }
 
@@ -792,14 +811,23 @@ class GyroRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Sentry drone orb
+      // Sentry drone orb & sound-detection ring
       const sx = this.cx + s.x * this.baseRadius;
       const sy = this.cy + s.y * this.baseRadius;
       const r = Math.max(8, s.r * this.baseRadius * 0.75);
       const pulse = 1 + 0.12 * Math.sin(elapsedSec * 6 + s.phase);
+      const detectR = (s.r + 0.08 + (character.noiseLevel || 0) * 0.12) * this.baseRadius;
 
-      ctx.fillStyle = "#3a1e28";
-      ctx.strokeStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.arc(sx, sy, detectR, 0, Math.PI * 2);
+      ctx.fillStyle = s.alert ? "rgba(251, 113, 133, 0.14)" : "rgba(251, 191, 36, 0.05)";
+      ctx.fill();
+      ctx.strokeStyle = s.alert ? "rgba(251, 113, 133, 0.65)" : "rgba(251, 191, 36, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = s.alert ? "#581c28" : "#3a1e28";
+      ctx.strokeStyle = s.alert ? "#fda4af" : "#fb7185";
       ctx.lineWidth = 2;
       ctx.shadowColor = "#fb7185";
       ctx.shadowBlur = 12;
