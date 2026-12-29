@@ -234,6 +234,13 @@
         s.speed = base * speedScale;
       });
     }
+    // Challenging final mission automatically enables periodic external jolts
+    const isFinalMission = idx === window.GyroConfig.presets.length - 1;
+    sim.autoJolts = isFinalMission;
+    if (autoJoltBtn) {
+      autoJoltBtn.textContent = `Auto Jolts: ${sim.autoJolts ? "On" : "Off"}`;
+      autoJoltBtn.classList.toggle("btn-primary", sim.autoJolts);
+    }
   }
 
   function restartLevel() {
