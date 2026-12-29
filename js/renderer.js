@@ -110,6 +110,7 @@ class GyroRenderer {
 
     this.drawWorkshopLighting(ctx);
     this.drawStars(ctx, elapsedSec);
+    this.drawChamberArchitecture(ctx, elapsedSec);
     this.drawCouplingLinks(ctx, sim);
     this.drawWorkshopGears(ctx, elapsedSec, sim);
     this.drawMetallicPlatform(ctx, sim);
@@ -275,6 +276,75 @@ class GyroRenderer {
       ctx.lineTo(x2, y2);
       ctx.stroke();
     }
+
+    ctx.restore();
+  }
+
+  drawChamberArchitecture(ctx, elapsedSec) {
+    ctx.save();
+
+    // Soft angled volumetric god-rays from upper dome
+    const rayAlpha = 0.055 + 0.015 * Math.sin(elapsedSec * 0.7);
+    const rays = [-0.65, 0, 0.65];
+    for (const offset of rays) {
+      const topX = this.cx + offset * this.baseRadius * 0.5;
+      const botX = this.cx + offset * this.baseRadius * 1.45;
+      const grad = ctx.createLinearGradient(topX, 0, botX, this.height);
+      grad.addColorStop(0, `rgba(255, 222, 152, ${rayAlpha.toFixed(3)})`);
+      grad.addColorStop(0.65, "rgba(218, 160, 82, 0.018)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(topX - 28, 0);
+      ctx.lineTo(topX + 28, 0);
+      ctx.lineTo(botX + 120, this.height);
+      ctx.lineTo(botX - 120, this.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Left & right brass arch pillars with subtle rivets
+    const pillarOffsets = [-1.42, 1.42];
+    for (const side of pillarOffsets) {
+      const px = this.cx + side * this.baseRadius;
+      const pw = Math.max(10, this.baseRadius * 0.055);
+      const pGrad = ctx.createLinearGradient(px - pw, 0, px + pw, 0);
+      pGrad.addColorStop(0, "rgba(56, 38, 22, 0.35)");
+      pGrad.addColorStop(0.5, "rgba(196, 148, 78, 0.42)");
+      pGrad.addColorStop(1, "rgba(42, 28, 16, 0.35)");
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(px - pw * 0.5, 0, pw, this.height);
+
+      // Decorative rivet studs
+      ctx.fillStyle = "rgba(255, 224, 156, 0.45)";
+      const stepY = Math.max(48, this.height / 9);
+      for (let ry = stepY * 0.5; ry < this.height; ry += stepY) {
+        ctx.beginPath();
+        ctx.arc(px, ry, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Upper dome meridian brass arc
+    ctx.strokeStyle = "rgba(245, 198, 120, 0.22)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(this.cx, this.cy + this.baseRadius * 0.12, this.baseRadius * 1.48, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+
+    // Subtle deep-indigo atmospheric edge vignette
+    const vig = ctx.createRadialGradient(
+      this.cx,
+      this.cy,
+      this.baseRadius * 0.65,
+      this.cx,
+      this.cy,
+      Math.max(this.width, this.height) * 0.72
+    );
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(3, 5, 12, 0.55)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, this.width, this.height);
 
     ctx.restore();
   }
