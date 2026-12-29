@@ -62,6 +62,10 @@ class GyroRenderer {
   createWorkshopGears() {
     // Positions normalized relative to (cx, cy) and baseRadius
     return [
+      // Giant background celestial brass gears
+      { ox: -0.95, oy: -0.05, r: 0.72, teeth: 24, speed: 0.08, dir: 1, tone: "brass" },
+      { ox: 0.95, oy: -0.05, r: 0.68, teeth: 22, speed: 0.09, dir: -1, tone: "gold" },
+      // Foreground perimeter gears
       { ox: -1.18, oy: 0.78, r: 0.34, teeth: 16, speed: 0.22, dir: 1, tone: "brass" },
       { ox: -0.82, oy: 0.98, r: 0.19, teeth: 10, speed: 0.35, dir: -1, tone: "gold" },
       { ox: 1.18, oy: 0.76, r: 0.32, teeth: 14, speed: 0.2, dir: -1, tone: "brass" },
