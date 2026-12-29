@@ -104,7 +104,7 @@ class GyroRenderer {
     };
   }
 
-  render(sim, elapsedSec) {
+  render(sim, elapsedSec, character) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
@@ -125,6 +125,11 @@ class GyroRenderer {
     this.drawTrail(ctx, sim);
     this.drawEpicycles(ctx, sim);
     this.drawCenterPivot(ctx);
+
+    if (character) {
+      this.drawCharacter(ctx, character, elapsedSec);
+    }
+
     this.drawDustMotes(ctx, elapsedSec);
   }
 
@@ -557,6 +562,106 @@ class GyroRenderer {
     ctx.beginPath();
     ctx.arc(this.cx, this.cy, 11, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawCharacter(ctx, character, elapsedSec) {
+    const px = this.cx + character.x * this.baseRadius;
+    const py = this.cy + character.y * this.baseRadius;
+    const s = Math.max(0.75, Math.min(1.25, this.baseRadius / 220));
+
+    const swing = character.isMoving ? Math.sin(character.walkCycle) : 0;
+    const bob = character.isMoving
+      ? Math.abs(Math.sin(character.walkCycle)) * 3.5 * s
+      : Math.sin(elapsedSec * 2.8) * 1.4 * s;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Soft contact shadow on the workshop floor
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(0, 14 * s, 12 * s, 4.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flip horizontally based on facing direction
+    ctx.scale(character.facing, 1);
+    ctx.translate(0, -bob);
+
+    // Back leg
+    ctx.strokeStyle = "#8a6234";
+    ctx.lineWidth = 4.2 * s;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-2 * s, 2 * s);
+    ctx.lineTo((-2 - swing * 6) * s, 12 * s);
+    ctx.stroke();
+
+    // Back arm
+    ctx.strokeStyle = "#b58342";
+    ctx.lineWidth = 3.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(-3 * s, -7 * s);
+    ctx.lineTo((-5 + swing * 6) * s, 1 * s);
+    ctx.stroke();
+
+    // Brass cloak / torso
+    const torsoGrad = ctx.createLinearGradient(-8 * s, -12 * s, 8 * s, 4 * s);
+    torsoGrad.addColorStop(0, "#e6b66d");
+    torsoGrad.addColorStop(1, "#7b5226");
+    ctx.fillStyle = torsoGrad;
+    ctx.strokeStyle = "rgba(255, 224, 160, 0.65)";
+    ctx.lineWidth = 1.2 * s;
+    ctx.beginPath();
+    ctx.roundRect(-7 * s, -10 * s, 14 * s, 15 * s, 5 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    // Front leg
+    ctx.strokeStyle = "#cfa059";
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(2 * s, 2 * s);
+    ctx.lineTo((2 + swing * 6) * s, 12 * s);
+    ctx.stroke();
+
+    // Head / brass helmet
+    const headGrad = ctx.createRadialGradient(-2 * s, -19 * s, 1 * s, 0, -17 * s, 9 * s);
+    headGrad.addColorStop(0, "#ffe4ad");
+    headGrad.addColorStop(1, "#9a6c34");
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(0, -17 * s, 7.8 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cyan visor
+    ctx.fillStyle = "#5eead4";
+    ctx.shadowColor = "#5eead4";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(1.5 * s, -19.5 * s, 6.2 * s, 4.2 * s, 2 * s);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Front arm holding a tiny golden lantern
+    const handX = (6 - swing * 5) * s;
+    const handY = 0 * s;
+    ctx.strokeStyle = "#e6b66d";
+    ctx.lineWidth = 3.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(3 * s, -7 * s);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffe6a8";
+    ctx.shadowColor = "#f5b971";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(handX + 2 * s, handY + 2 * s, 2.8 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
     ctx.restore();
   }
 

@@ -1,0 +1,159 @@
+/**
+ * WorkshopCharacter: controllable clockwork explorer inside the brass celestial workshop.
+ * Supports smooth acceleration/friction movement (WASD / Arrow keys),
+ * collision detection against screen bounds, the central pedestal, and workshop gears,
+ * and procedural walking animation.
+ */
+class WorkshopCharacter {
+  constructor() {
+    // Normalized coordinates relative to canvas center and baseRadius
+    this.x = 0;
+    this.y = 0.88;
+    this.vx = 0;
+    this.vy = 0;
+
+    this.radius = 0.055; // collision radius (normalized to baseRadius)
+    this.accel = 4.6;
+    this.maxSpeed = 0.95;
+    this.friction = 10.5;
+
+    this.facing = 1; // 1 = right, -1 = left
+    this.walkCycle = 0;
+    this.isMoving = false;
+
+    this.keys = new Set();
+  }
+
+  reset() {
+    this.x = 0;
+    this.y = 0.88;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.walkCycle = 0;
+    this.isMoving = false;
+  }
+
+  setKey(code, pressed) {
+    if (pressed) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+
+  clearKeys() {
+    this.keys.clear();
+  }
+
+  update(dt, renderer) {
+    let inputX = 0;
+    let inputY = 0;
+
+    if (this.keys.has("ArrowLeft") || this.keys.has("KeyA")) inputX -= 1;
+    if (this.keys.has("ArrowRight") || this.keys.has("KeyD")) inputX += 1;
+    if (this.keys.has("ArrowUp") || this.keys.has("KeyW")) inputY -= 1;
+    if (this.keys.has("ArrowDown") || this.keys.has("KeyS")) inputY += 1;
+
+    // Normalize diagonal movement
+    if (inputX !== 0 && inputY !== 0) {
+      const inv = 1 / Math.SQRT2;
+      inputX *= inv;
+      inputY *= inv;
+    }
+
+    if (inputX !== 0 || inputY !== 0) {
+      this.vx += inputX * this.accel * dt;
+      this.vy += inputY * this.accel * dt;
+      if (inputX !== 0) this.facing = inputX > 0 ? 1 : -1;
+    } else {
+      // Smooth exponential damping
+      const damp = Math.exp(-this.friction * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+    }
+
+    // Clamp max speed
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > this.maxSpeed) {
+      const s = this.maxSpeed / speed;
+      this.vx *= s;
+      this.vy *= s;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    this.isMoving = speed > 0.04;
+    if (this.isMoving) {
+      this.walkCycle += speed * dt * 15;
+    } else {
+      // Gently settle walk cycle toward neutral stance
+      this.walkCycle *= Math.exp(-12 * dt);
+    }
+
+    this.resolveCollisions(renderer);
+  }
+
+  resolveCollisions(renderer) {
+    const baseR = renderer.baseRadius || 200;
+
+    // 1. Canvas viewport boundaries (normalized)
+    const maxX = Math.max(0.4, (renderer.width * 0.5 - 24) / baseR);
+    const maxY = Math.max(0.4, (renderer.height * 0.5 - 28) / baseR);
+    const minX = -maxX + this.radius;
+    const boundX = maxX - this.radius;
+    const minY = -maxY + this.radius * 1.6;
+    const boundY = maxY - this.radius;
+
+    if (this.x < minX) {
+      this.x = minX;
+      if (this.vx < 0) this.vx = 0;
+    } else if (this.x > boundX) {
+      this.x = boundX;
+      if (this.vx > 0) this.vx = 0;
+    }
+
+    if (this.y < minY) {
+      this.y = minY;
+      if (this.vy < 0) this.vy = 0;
+    } else if (this.y > boundY) {
+      this.y = boundY;
+      if (this.vy > 0) this.vy = 0;
+    }
+
+    // 2. Central brass gyroscope core collision
+    this.pushOutOfCircle(0, 0, 0.14);
+
+    // 3. Workshop perimeter gears collision
+    if (renderer.gears) {
+      for (const g of renderer.gears) {
+        this.pushOutOfCircle(g.ox, g.oy, g.r * 0.96);
+      }
+    }
+  }
+
+  pushOutOfCircle(cx, cy, obstacleRadius) {
+    const dx = this.x - cx;
+    const dy = this.y - cy;
+    const dist = Math.hypot(dx, dy);
+    const minDist = obstacleRadius + this.radius;
+
+    if (dist < minDist) {
+      if (dist > 0.0001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        this.x = cx + nx * minDist;
+        this.y = cy + ny * minDist;
+
+        // Cancel velocity component pushing into the obstacle
+        const dot = this.vx * nx + this.vy * ny;
+        if (dot < 0) {
+          this.vx -= dot * nx;
+          this.vy -= dot * ny;
+        }
+      } else {
+        this.y = cy + minDist;
+      }
+    }
+  }
+}
+
+window.WorkshopCharacter = WorkshopCharacter;

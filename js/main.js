@@ -5,6 +5,7 @@
 (function () {
   const canvas = document.getElementById("gyro-canvas");
   const sim = new window.EpicycleGyroscope(window.GyroConfig);
+  const character = new window.WorkshopCharacter();
   const renderer = new window.GyroRenderer(canvas);
   const sound = new window.SoundEngine();
 
@@ -321,6 +322,20 @@
 
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (
+      e.code === "ArrowUp" ||
+      e.code === "ArrowDown" ||
+      e.code === "ArrowLeft" ||
+      e.code === "ArrowRight" ||
+      e.code === "KeyW" ||
+      e.code === "KeyA" ||
+      e.code === "KeyS" ||
+      e.code === "KeyD"
+    ) {
+      e.preventDefault();
+      character.setKey(e.code, true);
+      return;
+    }
     if (e.code === "Space") {
       e.preventDefault();
       setRunning(!isRunning);
@@ -328,6 +343,7 @@
       sim.clearTrail();
     } else if (e.key === "r" || e.key === "R") {
       sim.reset();
+      character.reset();
     } else if (e.key === "Escape") {
       if (menuOverlay.classList.contains("hidden")) {
         openMenu();
@@ -336,6 +352,12 @@
       }
     }
   });
+
+  window.addEventListener("keyup", (e) => {
+    character.setKey(e.code, false);
+  });
+
+  window.addEventListener("blur", () => character.clearKeys());
 
   // Collapse control panel by default on narrow mobile screens
   if (window.innerWidth <= 680) {
@@ -357,7 +379,11 @@
       sim.update(dt);
     }
 
-    renderer.render(sim, elapsedSec);
+    if (menuOverlay.classList.contains("hidden")) {
+      character.update(dt, renderer);
+    }
+
+    renderer.render(sim, elapsedSec, character);
 
     // Telemetry update every ~300ms
     fpsFrames += 1;
