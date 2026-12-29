@@ -65,6 +65,9 @@
   const scoreDisplay = document.getElementById("score-display");
   const timerDisplay = document.getElementById("timer-display");
   const progressDisplay = document.getElementById("progress-display");
+  const tutorialBanner = document.getElementById("tutorial-banner");
+  const tutorialText = document.getElementById("tutorial-text");
+  const autoControlBtn = document.getElementById("auto-control-btn");
   const trailSlider = document.getElementById("trail-slider");
   const trailValue = document.getElementById("trail-value");
 
@@ -462,6 +465,15 @@
     sound.playClick();
   });
 
+  if (autoControlBtn) {
+    autoControlBtn.addEventListener("click", () => {
+      character.autoControl = !character.autoControl;
+      autoControlBtn.textContent = `Auto Control: ${character.autoControl ? "On" : "Off"}`;
+      autoControlBtn.classList.toggle("btn-primary", character.autoControl);
+      sound.playClick();
+    });
+  }
+
   // Mouse / pointer drag to rotate precession & tilt the gyroscope directly
   let isDragging = false;
   let lastPointerX = 0;
@@ -634,6 +646,19 @@
     timerDisplay.textContent = `${Math.ceil(timeLeft)}s`;
     timerDisplay.style.color = timeLeft <= 10 ? "#fb7185" : "";
     progressDisplay.textContent = `${character.nextWaypoint} / ${character.waypoints.length}`;
+
+    // Show step-by-step tutorial banner on Level 1
+    if (tutorialBanner && tutorialText) {
+      tutorialBanner.style.display = currentLevelIdx === 0 ? "block" : "none";
+      if (currentLevelIdx === 0) {
+        const step = character.nextWaypoint + 1;
+        if (character.routeComplete) {
+          tutorialText.textContent = "Tutorial Complete! Great job stabilizing Level 1.";
+        } else {
+          tutorialText.textContent = `Step ${step}/4: Move (WASD / Arrows) to Beacon ${step}, avoid red sentry rings, or toggle Auto Control.`;
+        }
+      }
+    }
     stabilityPct.textContent = `${sim.stability}%`;
     stabilityFill.style.width = `${sim.stability}%`;
     if (sim.stability >= 78) {

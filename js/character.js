@@ -33,6 +33,7 @@ class WorkshopCharacter {
     this.routeComplete = false;
     this.score = 0;
     this.hitCooldown = 0;
+    this.autoControl = false; // Level 1 helper: steers toward active waypoint
 
     // Starting pad location
     this.startPos = { x: 0, y: 0.88 };
@@ -58,6 +59,7 @@ class WorkshopCharacter {
     this.routeComplete = false;
     this.score = 0;
     this.hitCooldown = 0;
+    this.autoControl = false; // Level 1 helper: steers toward active waypoint
   }
 
   setKey(code, pressed) {
@@ -77,6 +79,16 @@ class WorkshopCharacter {
     if (this.keys.has("ArrowRight") || this.keys.has("KeyD")) inputX += 1;
     if (this.keys.has("ArrowUp") || this.keys.has("KeyW")) inputY -= 1;
     if (this.keys.has("ArrowDown") || this.keys.has("KeyS")) inputY += 1;
+
+    // Auto Control helper: smoothly guide toward the next waypoint
+    if (this.autoControl && inputX === 0 && inputY === 0 && !this.routeComplete && this.nextWaypoint < this.waypoints.length) {
+      const wp = this.waypoints[this.nextWaypoint];
+      const dx = wp.x - this.x;
+      const dy = wp.y - this.y;
+      const d = Math.hypot(dx, dy) || 1;
+      inputX = dx / d;
+      inputY = dy / d;
+    }
 
     // Normalize diagonal movement
     if (inputX !== 0 && inputY !== 0) {
