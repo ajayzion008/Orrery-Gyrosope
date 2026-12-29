@@ -720,3 +720,45 @@ input[type="range"]::-moz-range-thumb {
   background: #5eead4;
   transition: width 0.12s linear, background-color 0.2s ease;
 }
+
+/* Win / Lose Outcome Overlay */
+.outcome-badge {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.14);
+  border: 2px solid rgba(94, 234, 212, 0.6);
+  box-shadow: 0 0 24px rgba(94, 234, 212, 0.35);
+}
+
+.outcome-badge.lose {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.6);
+  box-shadow: 0 0 24px rgba(251, 113, 133, 0.35);
+}
+
+.outcome-stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.outcome-stats strong {
+  color: var(--text-main);
+}
+
+.level-item.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -106,6 +106,24 @@
       </div>
     </div>
 
+    <!-- Win / Lose Outcome Overlay -->
+    <div id="outcome-overlay" class="menu-overlay hidden" role="dialog" aria-label="Level Outcome">
+      <div class="menu-card outcome-card">
+        <div id="outcome-badge" class="outcome-badge">★</div>
+        <h2 id="outcome-title" class="game-title">Stabilized!</h2>
+        <p id="outcome-subtitle" class="exit-text">All beacons aligned and platform locked.</p>
+        <div class="outcome-stats">
+          <span>Score: <strong id="outcome-score">0</strong></span>
+          <span>Progress: <strong id="outcome-progress">4 / 4</strong></span>
+        </div>
+        <div class="menu-nav">
+          <button id="outcome-next-btn" class="menu-btn menu-btn-primary" type="button">Next Level</button>
+          <button id="outcome-restart-btn" class="menu-btn" type="button">Restart</button>
+          <button id="outcome-menu-btn" class="menu-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Floating control panel -->
     <aside id="control-panel" class="control-panel">
       <div class="panel-section">

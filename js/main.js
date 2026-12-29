@@ -26,6 +26,16 @@
   const menuExitBtn = document.getElementById("menu-exit-btn");
   const exitReturnBtn = document.getElementById("exit-return-btn");
 
+  const outcomeOverlay = document.getElementById("outcome-overlay");
+  const outcomeBadge = document.getElementById("outcome-badge");
+  const outcomeTitle = document.getElementById("outcome-title");
+  const outcomeSubtitle = document.getElementById("outcome-subtitle");
+  const outcomeScore = document.getElementById("outcome-score");
+  const outcomeProgress = document.getElementById("outcome-progress");
+  const outcomeNextBtn = document.getElementById("outcome-next-btn");
+  const outcomeRestartBtn = document.getElementById("outcome-restart-btn");
+  const outcomeMenuBtn = document.getElementById("outcome-menu-btn");
+
   const fpsDisplay = document.getElementById("fps-display");
   const timeDisplay = document.getElementById("time-display");
   const panelToggle = document.getElementById("panel-toggle");
@@ -65,12 +75,16 @@
   const addRingBtn = document.getElementById("add-ring-btn");
   const ringsList = document.getElementById("rings-list");
 
-  // Loop state
+  // Loop & progression state
   let isRunning = true;
+  let gameEnded = false;
   let lastFrameTime = performance.now();
   let elapsedSec = 0;
   let fpsFrames = 0;
   let fpsLastCheck = performance.now();
+  let currentLevelIdx = 0;
+  let unlockedLevel = parseInt(localStorage.getItem("orrery_unlocked_level") || "1", 10);
+  if (Number.isNaN(unlockedLevel) || unlockedLevel < 1) unlockedLevel = 1;
 
   // Populate presets dropdown
   for (const preset of window.GyroConfig.presets) {
@@ -188,37 +202,122 @@
   }
 
   function openMenu() {
+    outcomeOverlay.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
     hudHeader.classList.add("hud-hidden");
     panelToggle.classList.add("hud-hidden");
     controlPanel.classList.add("collapsed");
     panelToggle.setAttribute("aria-expanded", "false");
+    buildLevelsList();
     showMenuSubview(menuMainView);
   }
 
   function startGame() {
     sound.playStart();
+    gameEnded = false;
+    outcomeOverlay.classList.add("hidden");
     menuOverlay.classList.add("hidden");
     hudHeader.classList.remove("hud-hidden");
     panelToggle.classList.remove("hud-hidden");
     setRunning(true);
   }
 
-  // Build level buttons from presets
-  window.GyroConfig.presets.forEach((preset, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "level-item";
-    btn.innerHTML = `<span>${idx + 1}. ${preset.name}</span><span class="level-badge">${preset.rings.length} rings</span>`;
-    btn.addEventListener("mouseenter", () => sound.playHover());
-    btn.addEventListener("click", () => {
-      presetSelect.value = preset.id;
-      sim.loadPreset(preset.id);
+  function restartLevel() {
+    sound.playClick();
+    sim.reset();
+    character.reset();
+    gameEnded = false;
+    outcomeOverlay.classList.add("hidden");
+    setRunning(true);
+  }
+
+  function triggerOutcome(won) {
+    if (gameEnded) return;
+    gameEnded = true;
+    setRunning(false);
+
+    outcomeScore.textContent = `${Math.floor(character.score)}`;
+    outcomeProgress.textContent = `${character.nextWaypoint} / ${character.waypoints.length}`;
+
+    if (won) {
+      // Smooth platform stabilization animation: lock level and emit pulse
+      sim.platformTilt = 0;
+      sim.platformVel = 0;
+      sim.stability = 100;
+      sim.joltFlash = 0.85;
+
+      // Unlock next level smoothly
+      const maxLevels = window.GyroConfig.presets.length;
+      if (currentLevelIdx + 1 < maxLevels && unlockedLevel < currentLevelIdx + 2) {
+        unlockedLevel = currentLevelIdx + 2;
+        localStorage.setItem("orrery_unlocked_level", String(unlockedLevel));
+      }
+
+      outcomeBadge.textContent = "★";
+      outcomeBadge.classList.remove("lose");
+      outcomeTitle.textContent = "Stabilized!";
+      outcomeSubtitle.textContent =
+        currentLevelIdx + 1 < maxLevels
+          ? "Platform locked. Next level unlocked!"
+          : "All celestial levels mastered!";
+      outcomeNextBtn.style.display = currentLevelIdx + 1 < maxLevels ? "block" : "none";
+      sound.playStart();
+    } else {
+      outcomeBadge.textContent = "!";
+      outcomeBadge.classList.add("lose");
+      outcomeTitle.textContent = "Destabilized";
+      outcomeSubtitle.textContent = "The gyroscope platform lost balance. Try again!";
+      outcomeNextBtn.style.display = "none";
+      sound.playClick();
+    }
+
+    outcomeOverlay.classList.remove("hidden");
+  }
+
+  // Build level buttons from presets with lock state
+  function buildLevelsList() {
+    levelsGrid.innerHTML = "";
+    window.GyroConfig.presets.forEach((preset, idx) => {
+      const isLocked = idx + 1 > unlockedLevel;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `level-item${isLocked ? " locked" : ""}`;
+      btn.disabled = isLocked;
+      btn.innerHTML = `<span>${idx + 1}. ${preset.name}</span><span class="level-badge">${isLocked ? "Locked" : `${preset.rings.length} rings`}</span>`;
+      if (!isLocked) {
+        btn.addEventListener("mouseenter", () => sound.playHover());
+        btn.addEventListener("click", () => {
+          currentLevelIdx = idx;
+          presetSelect.value = preset.id;
+          sim.loadPreset(preset.id);
+          character.reset();
+          syncSlidersFromSim();
+          renderRingControls();
+          startGame();
+        });
+      }
+      levelsGrid.appendChild(btn);
+    });
+  }
+  buildLevelsList();
+
+  outcomeRestartBtn.addEventListener("click", restartLevel);
+  outcomeMenuBtn.addEventListener("click", () => {
+    sound.playClick();
+    openMenu();
+  });
+  outcomeNextBtn.addEventListener("click", () => {
+    const nextIdx = currentLevelIdx + 1;
+    if (nextIdx < window.GyroConfig.presets.length) {
+      currentLevelIdx = nextIdx;
+      const nextPreset = window.GyroConfig.presets[nextIdx];
+      presetSelect.value = nextPreset.id;
+      sim.loadPreset(nextPreset.id);
+      character.reset();
       syncSlidersFromSim();
       renderRingControls();
       startGame();
-    });
-    levelsGrid.appendChild(btn);
+    }
   });
 
   // Sound cues on menu buttons
@@ -482,8 +581,16 @@
       sim.update(dt);
     }
 
-    if (menuOverlay.classList.contains("hidden")) {
+    if (menuOverlay.classList.contains("hidden") && !gameEnded) {
       character.update(dt, renderer, sim, elapsedSec);
+
+      // Win condition: all waypoint beacons activated
+      if (character.routeComplete) {
+        triggerOutcome(true);
+      } else if (sim.stability <= 5) {
+        // Lose condition: platform completely destabilized
+        triggerOutcome(false);
+      }
     }
 
     renderer.render(sim, elapsedSec, character);
