@@ -313,6 +313,7 @@
           presetSelect.value = preset.id;
           sim.loadPreset(preset.id);
           character.reset();
+          applyLevelDifficulty(currentLevelIdx);
           syncSlidersFromSim();
           renderRingControls();
           startGame();
@@ -336,6 +337,7 @@
       presetSelect.value = nextPreset.id;
       sim.loadPreset(nextPreset.id);
       character.reset();
+      applyLevelDifficulty(currentLevelIdx);
       syncSlidersFromSim();
       renderRingControls();
       startGame();
