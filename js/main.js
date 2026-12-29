@@ -63,6 +63,7 @@
   const stabilityPct = document.getElementById("stability-pct");
   const stabilityFill = document.getElementById("stability-fill");
   const scoreDisplay = document.getElementById("score-display");
+  const timerDisplay = document.getElementById("timer-display");
   const progressDisplay = document.getElementById("progress-display");
   const trailSlider = document.getElementById("trail-slider");
   const trailValue = document.getElementById("trail-value");
@@ -78,6 +79,7 @@
   // Loop & progression state
   let isRunning = true;
   let gameEnded = false;
+  let timeLeft = 45;
   let lastFrameTime = performance.now();
   let elapsedSec = 0;
   let fpsFrames = 0;
@@ -226,6 +228,7 @@
     sound.playClick();
     sim.reset();
     character.reset();
+    timeLeft = 45;
     gameEnded = false;
     outcomeOverlay.classList.add("hidden");
     setRunning(true);
@@ -582,21 +585,24 @@
     }
 
     if (menuOverlay.classList.contains("hidden") && !gameEnded) {
+      timeLeft = Math.max(0, timeLeft - dt);
       character.update(dt, renderer, sim, elapsedSec);
 
-      // Win condition: all waypoint beacons activated
+      // Win condition: all waypoint beacons activated before timer expires
       if (character.routeComplete) {
         triggerOutcome(true);
-      } else if (sim.stability <= 5) {
-        // Lose condition: platform completely destabilized
+      } else if (sim.stability <= 5 || timeLeft <= 0) {
+        // Lose condition: platform destabilized or countdown expired
         triggerOutcome(false);
       }
     }
 
     renderer.render(sim, elapsedSec, character);
 
-    // Live stability bar, score, and waypoint progress HUD
+    // Live stability bar, score, timer, and waypoint progress HUD
     scoreDisplay.textContent = `${Math.floor(character.score)}`;
+    timerDisplay.textContent = `${Math.ceil(timeLeft)}s`;
+    timerDisplay.style.color = timeLeft <= 10 ? "#fb7185" : "";
     progressDisplay.textContent = `${character.nextWaypoint} / ${character.waypoints.length}`;
     stabilityPct.textContent = `${sim.stability}%`;
     stabilityFill.style.width = `${sim.stability}%`;
