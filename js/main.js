@@ -42,6 +42,10 @@
   const tiltValue = document.getElementById("tilt-value");
   const precessionSlider = document.getElementById("precession-slider");
   const precessionValue = document.getElementById("precession-value");
+  const nutationSlider = document.getElementById("nutation-slider");
+  const nutationValue = document.getElementById("nutation-value");
+  const alignLineBtn = document.getElementById("align-line-btn");
+  const alignSpreadBtn = document.getElementById("align-spread-btn");
   const trailSlider = document.getElementById("trail-slider");
   const trailValue = document.getElementById("trail-value");
 
@@ -292,6 +296,75 @@
     sim.precession = parseFloat(precessionSlider.value);
     precessionValue.textContent = sim.precession.toFixed(2);
   });
+
+  nutationSlider.addEventListener("input", () => {
+    sim.nutation = parseFloat(nutationSlider.value);
+    nutationValue.textContent = `${Math.round(sim.nutation)}°`;
+  });
+
+  alignLineBtn.addEventListener("click", () => {
+    sound.playClick();
+    sim.alignArms("line");
+  });
+
+  alignSpreadBtn.addEventListener("click", () => {
+    sound.playClick();
+    sim.alignArms("spread");
+  });
+
+  // Mouse / pointer drag to rotate precession & tilt the gyroscope directly
+  let isDragging = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+
+  canvas.style.cursor = "grab";
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!menuOverlay.classList.contains("hidden")) return;
+    isDragging = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    canvas.style.cursor = "grabbing";
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+
+    sim.precessionAngle += dx * 0.008;
+    sim.tiltDeg = Math.max(0, Math.min(75, sim.tiltDeg + dy * 0.25));
+    sim.effectiveTiltDeg = sim.tiltDeg;
+    tiltSlider.value = sim.tiltDeg;
+    tiltValue.textContent = `${Math.round(sim.tiltDeg)}°`;
+    sim.computeJoints();
+  });
+
+  function endDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    canvas.style.cursor = "grab";
+  }
+
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  // Mouse wheel adjusts gyroscope rotation speed smoothly
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!menuOverlay.classList.contains("hidden")) return;
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -0.1 : 0.1;
+      sim.speed = Math.max(0.1, Math.min(4.0, +(sim.speed + delta).toFixed(1)));
+      speedSlider.value = sim.speed;
+      speedValue.textContent = `${sim.speed.toFixed(1)}×`;
+    },
+    { passive: false }
+  );
 
   trailSlider.addEventListener("input", () => {
     const len = parseInt(trailSlider.value, 10);

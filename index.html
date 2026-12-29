@@ -135,6 +135,19 @@
 
         <div class="slider-group">
           <div class="slider-header">
+            <label for="nutation-slider">Nutation (Wobble)</label>
+            <span id="nutation-value">4°</span>
+          </div>
+          <input id="nutation-slider" type="range" min="0" max="20" step="1" value="4" />
+        </div>
+
+        <div class="btn-row" style="margin-top: 8px; grid-template-columns: 1fr 1fr;">
+          <button id="align-line-btn" class="btn btn-small" type="button">Align Arms</button>
+          <button id="align-spread-btn" class="btn btn-small" type="button">Spread Phase</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
             <label for="trail-slider">Trail Length</label>
             <span id="trail-value">900</span>
           </div>

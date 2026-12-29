@@ -9,6 +9,8 @@ class EpicycleGyroscope {
     this.speed = config.defaults.speed;
     this.tiltDeg = config.defaults.tiltDeg;
     this.precession = config.defaults.precession;
+    this.nutation = 4; // wobble amplitude in degrees
+    this.effectiveTiltDeg = this.tiltDeg;
     this.maxTrail = config.defaults.trailLength;
 
     this.time = 0;
@@ -61,9 +63,22 @@ class EpicycleGyroscope {
     this.trail.length = 0;
   }
 
+  /**
+   * Align all epicycle arms to a clean harmonic phase (zero angle) and clear trail.
+   */
+  alignArms(mode = "line") {
+    for (let i = 0; i < this.rings.length; i++) {
+      this.rings[i].angle = mode === "spread" ? (i / this.rings.length) * Math.PI * 2 : 0;
+    }
+    this.precessionAngle = 0;
+    this.trail.length = 0;
+    this.computeJoints();
+  }
+
   reset() {
     this.time = 0;
     this.precessionAngle = 0;
+    this.effectiveTiltDeg = this.tiltDeg;
     for (const ring of this.rings) {
       ring.angle = ring.phase || 0;
     }
@@ -85,6 +100,9 @@ class EpicycleGyroscope {
     const scaledDt = dt * this.speed;
     this.time += scaledDt;
     this.precessionAngle += this.precession * scaledDt;
+    // Gyroscopic nutation: subtle wobble coupled to precession frequency
+    const wobble = Math.sin(this.time * (1.8 + Math.abs(this.precession) * 2.5)) * this.nutation;
+    this.effectiveTiltDeg = Math.max(0, Math.min(82, this.tiltDeg + wobble));
 
     for (const ring of this.rings) {
       ring.angle += ring.speed * scaledDt;
@@ -111,7 +129,7 @@ class EpicycleGyroscope {
    * Coordinates are normalized around (0, 0, 0) with roughly [-1, 1] range.
    */
   computeJoints() {
-    const tiltRad = (this.tiltDeg * Math.PI) / 180;
+    const tiltRad = ((this.effectiveTiltDeg ?? this.tiltDeg) * Math.PI) / 180;
     const cosTilt = Math.cos(tiltRad);
     const sinTilt = Math.sin(tiltRad);
     const cosPrec = Math.cos(this.precessionAngle);
