@@ -224,11 +224,23 @@
     setRunning(true);
   }
 
+  function applyLevelDifficulty(idx) {
+    const timeLimits = [45, 40, 36, 32, 28];
+    timeLeft = timeLimits[idx] || 30;
+    const speedScale = 1 + idx * 0.14;
+    if (character.sentries) {
+      character.sentries.forEach((s, i) => {
+        const base = i === 0 ? 1.15 : -1.05;
+        s.speed = base * speedScale;
+      });
+    }
+  }
+
   function restartLevel() {
     sound.playClick();
     sim.reset();
     character.reset();
-    timeLeft = 45;
+    applyLevelDifficulty(currentLevelIdx);
     gameEnded = false;
     outcomeOverlay.classList.add("hidden");
     setRunning(true);
@@ -423,7 +435,7 @@
   });
 
   joltBtn.addEventListener("click", () => {
-    sound.playClick();
+    sound.playJolt();
     sim.applyJolt();
   });
 
@@ -585,8 +597,17 @@
     }
 
     if (menuOverlay.classList.contains("hidden") && !gameEnded) {
+      const prevWp = character.nextWaypoint;
+      const prevCooldown = character.hitCooldown;
       timeLeft = Math.max(0, timeLeft - dt);
       character.update(dt, renderer, sim, elapsedSec);
+
+      if (character.nextWaypoint > prevWp) {
+        sound.playWaypoint();
+      }
+      if (character.hitCooldown > prevCooldown + 0.5) {
+        sound.playJolt();
+      }
 
       // Win condition: all waypoint beacons activated before timer expires
       if (character.routeComplete) {
