@@ -21,6 +21,15 @@
         <span class="sep">·</span>
         <span id="time-display">0.0s</span>
       </div>
+      <div class="stability-meter" aria-label="Platform Stability">
+        <div class="stability-row">
+          <span id="stability-label">Stable</span>
+          <span id="stability-pct">100%</span>
+        </div>
+        <div class="stability-track">
+          <div id="stability-fill" class="stability-fill" style="width: 100%;"></div>
+        </div>
+      </div>
     </header>
 
     <!-- Toggle button for controls (shown during play) -->
@@ -144,6 +153,11 @@
         <div class="btn-row" style="margin-top: 8px; grid-template-columns: 1fr 1fr;">
           <button id="align-line-btn" class="btn btn-small" type="button">Align Arms</button>
           <button id="align-spread-btn" class="btn btn-small" type="button">Spread Phase</button>
+        </div>
+
+        <div class="btn-row" style="margin-top: 8px; grid-template-columns: 1fr 1fr;">
+          <button id="jolt-btn" class="btn btn-small" type="button">Apply Jolt (J)</button>
+          <button id="autobalance-btn" class="btn btn-small btn-primary" type="button">Balance: On</button>
         </div>
 
         <div class="slider-group">

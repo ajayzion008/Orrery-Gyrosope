@@ -46,6 +46,11 @@
   const nutationValue = document.getElementById("nutation-value");
   const alignLineBtn = document.getElementById("align-line-btn");
   const alignSpreadBtn = document.getElementById("align-spread-btn");
+  const joltBtn = document.getElementById("jolt-btn");
+  const autoBalanceBtn = document.getElementById("autobalance-btn");
+  const stabilityLabel = document.getElementById("stability-label");
+  const stabilityPct = document.getElementById("stability-pct");
+  const stabilityFill = document.getElementById("stability-fill");
   const trailSlider = document.getElementById("trail-slider");
   const trailValue = document.getElementById("trail-value");
 
@@ -312,6 +317,18 @@
     sim.alignArms("spread");
   });
 
+  joltBtn.addEventListener("click", () => {
+    sound.playClick();
+    sim.applyJolt();
+  });
+
+  autoBalanceBtn.addEventListener("click", () => {
+    sim.autoBalance = !sim.autoBalance;
+    autoBalanceBtn.textContent = `Balance: ${sim.autoBalance ? "On" : "Off"}`;
+    autoBalanceBtn.classList.toggle("btn-primary", sim.autoBalance);
+    sound.playClick();
+  });
+
   // Mouse / pointer drag to rotate precession & tilt the gyroscope directly
   let isDragging = false;
   let lastPointerX = 0;
@@ -412,6 +429,9 @@
     if (e.code === "Space") {
       e.preventDefault();
       setRunning(!isRunning);
+    } else if (e.key === "j" || e.key === "J") {
+      sound.playClick();
+      sim.applyJolt();
     } else if (e.key === "c" || e.key === "C") {
       sim.clearTrail();
     } else if (e.key === "r" || e.key === "R") {
@@ -457,6 +477,20 @@
     }
 
     renderer.render(sim, elapsedSec, character);
+
+    // Live stability bar visual feedback
+    stabilityPct.textContent = `${sim.stability}%`;
+    stabilityFill.style.width = `${sim.stability}%`;
+    if (sim.stability >= 78) {
+      stabilityLabel.textContent = "Stable";
+      stabilityFill.style.backgroundColor = "#5eead4";
+    } else if (sim.stability >= 45) {
+      stabilityLabel.textContent = "Wobbling";
+      stabilityFill.style.backgroundColor = "#fbbf24";
+    } else {
+      stabilityLabel.textContent = "Critical";
+      stabilityFill.style.backgroundColor = "#fb7185";
+    }
 
     // Telemetry update every ~300ms
     fpsFrames += 1;

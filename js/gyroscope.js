@@ -19,6 +19,15 @@ class EpicycleGyroscope {
     this.joints = []; // Computed positions [{x, y, z, radius, color}]
     this.trail = [];  // History of tip points [{x, y, z, color}]
 
+    // Tilting platform & gyroscope balancing physics
+    this.platformTilt = 0;       // radians
+    this.platformVel = 0;        // rad/s
+    this.autoBalance = true;     // gyroscope active stabilization
+    this.autoJolts = false;      // optional periodic external jolts
+    this.joltTimer = 0;
+    this.joltFlash = 0;          // 0..1 visual flash decay
+    this.stability = 100;        // 0..100%
+
     this.loadPreset(config.presets[0].id);
   }
 
@@ -75,10 +84,22 @@ class EpicycleGyroscope {
     this.computeJoints();
   }
 
+  applyJolt(strength = null) {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const impulse = strength !== null ? strength : dir * (1.2 + Math.random() * 1.1);
+    this.platformVel += impulse;
+    this.joltFlash = 1.0;
+  }
+
   reset() {
     this.time = 0;
     this.precessionAngle = 0;
     this.effectiveTiltDeg = this.tiltDeg;
+    this.platformTilt = 0;
+    this.platformVel = 0;
+    this.joltTimer = 0;
+    this.joltFlash = 0;
+    this.stability = 100;
     for (const ring of this.rings) {
       ring.angle = ring.phase || 0;
     }
@@ -103,6 +124,26 @@ class EpicycleGyroscope {
     // Gyroscopic nutation: subtle wobble coupled to precession frequency
     const wobble = Math.sin(this.time * (1.8 + Math.abs(this.precession) * 2.5)) * this.nutation;
     this.effectiveTiltDeg = Math.max(0, Math.min(82, this.tiltDeg + wobble));
+
+    // Tilting platform physics with gyroscopic stabilization
+    if (this.autoJolts) {
+      this.joltTimer += dt;
+      if (this.joltTimer >= 4.2) {
+        this.joltTimer = 0;
+        this.applyJolt();
+      }
+    }
+
+    const gyroStrength = this.autoBalance ? 8.5 + this.speed * 4.5 : 1.4;
+    const damping = this.autoBalance ? 4.2 : 0.9;
+    const angularAccel = -gyroStrength * this.platformTilt - damping * this.platformVel;
+    this.platformVel += angularAccel * dt;
+    this.platformTilt = Math.max(-0.42, Math.min(0.42, this.platformTilt + this.platformVel * dt));
+
+    this.joltFlash = Math.max(0, this.joltFlash - dt * 2.4);
+    const tiltRatio = Math.min(1, Math.abs(this.platformTilt) / 0.32);
+    const velRatio = Math.min(1, Math.abs(this.platformVel) / 2.2);
+    this.stability = Math.round(Math.max(0, 100 - (tiltRatio * 72 + velRatio * 28)));
 
     for (const ring of this.rings) {
       ring.angle += ring.speed * scaledDt;

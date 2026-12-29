@@ -111,7 +111,7 @@ class GyroRenderer {
     this.drawWorkshopLighting(ctx);
     this.drawStars(ctx, elapsedSec);
     this.drawWorkshopGears(ctx, elapsedSec);
-    this.drawMetallicPlatform(ctx);
+    this.drawMetallicPlatform(ctx, sim);
     this.drawPlanetaryRings(ctx, elapsedSec);
 
     if (this.options.showGrid) {
@@ -194,54 +194,78 @@ class GyroRenderer {
     }
   }
 
-  drawMetallicPlatform(ctx) {
+  drawMetallicPlatform(ctx, sim) {
     ctx.save();
     const py = this.cy + this.baseRadius * 0.92;
+    const tilt = sim ? sim.platformTilt : 0;
+    const stability = sim ? sim.stability : 100;
+    const joltFlash = sim ? sim.joltFlash : 0;
+
+    // Status-based rim glow color (teal -> amber -> rose)
+    let statusColor = "rgba(94, 234, 212, 0.55)";
+    if (stability < 45) statusColor = "rgba(251, 113, 133, 0.85)";
+    else if (stability < 78) statusColor = "rgba(251, 191, 36, 0.72)";
+
+    // Pivot and tilt the metallic deck
+    ctx.translate(this.cx, py);
+    ctx.rotate(tilt);
 
     // Stacked circular bronze/brass deck ellipses
     const layers = [
       { rx: 1.38, ry: 0.26, yOff: 16, c1: "#3a291a", c2: "#19130f", stroke: "rgba(215, 168, 96, 0.25)" },
-      { rx: 1.12, ry: 0.21, yOff: 6, c1: "#5b4125", c2: "#241a12", stroke: "rgba(245, 198, 122, 0.35)" },
-      { rx: 0.84, ry: 0.15, yOff: -4, c1: "#7d5930", c2: "#2f2216", stroke: "rgba(255, 218, 148, 0.45)" }
+      { rx: 1.12, ry: 0.21, yOff: 6, c1: "#5b4125", c2: "#241a12", stroke: statusColor },
+      { rx: 0.84, ry: 0.15, yOff: -4, c1: "#7d5930", c2: "#2f2216", stroke: "rgba(255, 218, 148, 0.55)" }
     ];
 
     for (const l of layers) {
       const rx = this.baseRadius * l.rx;
       const ry = this.baseRadius * l.ry;
-      const grad = ctx.createLinearGradient(this.cx - rx, py + l.yOff, this.cx + rx, py + l.yOff);
+      const grad = ctx.createLinearGradient(-rx, l.yOff, rx, l.yOff);
       grad.addColorStop(0, l.c2);
       grad.addColorStop(0.5, l.c1);
       grad.addColorStop(1, l.c2);
 
       ctx.fillStyle = grad;
       ctx.strokeStyle = l.stroke;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = l.stroke === statusColor ? 2.2 : 1.4;
       ctx.beginPath();
-      ctx.ellipse(this.cx, py + l.yOff, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, l.yOff, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
+    // Visual shockwave ring on external jolt
+    if (joltFlash > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 113, 133, ${(joltFlash * 0.75).toFixed(3)})`;
+      ctx.lineWidth = 3 * joltFlash;
+      const exp = 1 + (1 - joltFlash) * 0.32;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, this.baseRadius * 1.15 * exp, this.baseRadius * 0.23 * exp, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Brass pedestal column connecting platform to the gyroscope center
     const colW = this.baseRadius * 0.085;
-    const colGrad = ctx.createLinearGradient(this.cx - colW, 0, this.cx + colW, 0);
+    const colGrad = ctx.createLinearGradient(-colW, 0, colW, 0);
     colGrad.addColorStop(0, "rgba(74, 52, 29, 0.55)");
     colGrad.addColorStop(0.45, "rgba(219, 168, 94, 0.65)");
     colGrad.addColorStop(1, "rgba(56, 38, 20, 0.55)");
     ctx.fillStyle = colGrad;
-    ctx.fillRect(this.cx - colW * 0.5, this.cy + this.baseRadius * 0.65, colW, this.baseRadius * 0.28);
+    ctx.fillRect(-colW * 0.5, -this.baseRadius * 0.27, colW, this.baseRadius * 0.28);
 
     // Engraved degree ticks along front platform rim
-    ctx.strokeStyle = "rgba(255, 216, 142, 0.35)";
+    ctx.strokeStyle = "rgba(255, 216, 142, 0.38)";
     ctx.lineWidth = 1;
     const rimRx = this.baseRadius * 1.12;
     const rimRy = this.baseRadius * 0.21;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      const x1 = this.cx + Math.cos(a) * rimRx * 0.94;
-      const y1 = py + 6 + Math.sin(a) * rimRy * 0.94;
-      const x2 = this.cx + Math.cos(a) * rimRx;
-      const y2 = py + 6 + Math.sin(a) * rimRy;
+      const x1 = Math.cos(a) * rimRx * 0.94;
+      const y1 = 6 + Math.sin(a) * rimRy * 0.94;
+      const x2 = Math.cos(a) * rimRx;
+      const y2 = 6 + Math.sin(a) * rimRy;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
