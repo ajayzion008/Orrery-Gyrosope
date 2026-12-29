@@ -121,6 +121,7 @@ class GyroRenderer {
     }
 
     if (this.options.showGimbals) {
+      this.drawInterconnectedGyros(ctx, sim, elapsedSec);
       this.drawGimbals(ctx, sim);
     }
 
@@ -516,6 +517,72 @@ class GyroRenderer {
       ctx.stroke();
     }
 
+    ctx.restore();
+  }
+
+  drawInterconnectedGyros(ctx, sim, elapsedSec) {
+    const offsets = [
+      { ox: -1.04, oy: -0.18, scale: 0.34, ratio: 1.45, color: "#5eead4" },
+      { ox: 1.04, oy: -0.18, scale: 0.34, ratio: -1.65, color: "#f5b971" }
+    ];
+    const stabGlow = sim ? sim.stability / 100 : 1;
+
+    ctx.save();
+    for (const g of offsets) {
+      const gx = this.cx + g.ox * this.baseRadius;
+      const gy = this.cy + g.oy * this.baseRadius;
+      const r = this.baseRadius * g.scale;
+      const prec = sim.precessionAngle * g.ratio;
+      const tilt = ((sim.effectiveTiltDeg ?? sim.tiltDeg) * Math.PI) / 180;
+
+      // Harmonic conduit linking secondary gyroscope to central machine
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = 0.22 + stabGlow * 0.22;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(this.cx, this.cy);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Secondary tilted gimbal ring
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * Math.max(0.28, Math.cos(tilt)), prec * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Interconnected epicycle arms inside secondary gyroscope
+      const a1 = sim.time * sim.speed * 1.1 * g.ratio + prec;
+      const a2 = a1 * -2.2 + elapsedSec * 0.8;
+      const j1x = Math.cos(a1) * r * 0.52;
+      const j1y = Math.sin(a1) * r * 0.52;
+      const j2x = j1x + Math.cos(a2) * r * 0.34;
+      const j2y = j1y + Math.sin(a2) * r * 0.34;
+
+      ctx.strokeStyle = "rgba(255, 232, 186, 0.78)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(j1x, j1y);
+      ctx.lineTo(j2x, j2y);
+      ctx.stroke();
+
+      ctx.fillStyle = g.color;
+      ctx.shadowColor = g.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(j2x, j2y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
     ctx.restore();
   }
 
